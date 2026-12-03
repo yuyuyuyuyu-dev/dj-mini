@@ -16,16 +16,7 @@ class SimilarSongs(
         songId: Long,
         excludedSongIds: Set<Long>,
     ): Song? {
-        val vectors = if (hasMusicAccess()) SongIndex(context).allVectors() else emptyMap()
-        val vector = vectors[songId] ?: return null
-        val ranked =
-            withContext(Dispatchers.Default) {
-                vectors
-                    .filterKeys { it != songId && it !in excludedSongIds }
-                    .map { (id, candidate) -> id to cosineSimilarity(vector, candidate) }
-                    .sortedByDescending { (_, similarity) -> similarity }
-                    .map { (id, _) -> id }
-            }
+        val ranked = rankBySimilarity(songId) { it != songId && it !in excludedSongIds }
         val library = MusicLibrary(context)
         val candidates =
             withContext(Dispatchers.IO) {
@@ -36,6 +27,32 @@ class SimilarSongs(
                     .toList()
             }
         return candidates.randomOrNull()
+    }
+
+    suspend fun pickNextAmong(
+        songId: Long,
+        candidates: List<Song>,
+    ): Song? {
+        val candidatesById = candidates.associateBy { it.id }
+        return rankBySimilarity(songId) { it in candidatesById }
+            .take(CANDIDATES)
+            .randomOrNull()
+            ?.let { candidatesById.getValue(it) }
+    }
+
+    private suspend fun rankBySimilarity(
+        songId: Long,
+        isCandidate: (Long) -> Boolean,
+    ): List<Long> {
+        val vectors = if (hasMusicAccess()) SongIndex(context).allVectors() else emptyMap()
+        val vector = vectors[songId] ?: return emptyList()
+        return withContext(Dispatchers.Default) {
+            vectors
+                .filterKeys(isCandidate)
+                .map { (id, candidate) -> id to cosineSimilarity(vector, candidate) }
+                .sortedByDescending { (_, similarity) -> similarity }
+                .map { (id, _) -> id }
+        }
     }
 
     private fun hasMusicAccess(): Boolean =

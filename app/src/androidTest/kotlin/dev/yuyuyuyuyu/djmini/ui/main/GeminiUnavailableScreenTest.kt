@@ -16,7 +16,17 @@ class GeminiUnavailableScreenTest {
         val activity = composeTestRule.activity
 
         // Act
-        composeTestRule.setContent { MainScreen(listOf("Sample"), GeminiAvailability.Unavailable, MusicAccess.NotGranted, {}) }
+        composeTestRule.setContent {
+            MainScreen(
+                data = listOf("Sample"),
+                geminiAvailability = GeminiAvailability.Unavailable,
+                musicAccess = MusicAccess.NotGranted,
+                onRequestMusicAccess = {},
+                excludedTitlePatterns = emptyList(),
+                onAddExcludedTitlePattern = {},
+                onRemoveExcludedTitlePattern = {},
+            )
+        }
 
         // Assert
         composeTestRule.onNodeWithText(activity.getString(R.string.gemini_availability_unavailable)).assertExists()

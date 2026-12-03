@@ -6,5 +6,6 @@
     - playSong starts one song; after it, DJ Mini picks each next song at random from the three songs that sound most like the song before, and never plays a song twice until the next call.
     - playAlbum stops after the last song of the album; it does not go on to other songs.
     - playArtist plays every song by the artist once and then stops; it never plays songs by other artists.
-    - playSongwriter works the same way, but matches the composer and the lyricist of each song instead of the artist; it plays a song whether the person wrote its music, its lyrics, or both."
+    - playSongwriter works the same way, but matches the composer and the lyricist of each song instead of the artist; it plays a song whether the person wrote its music, its lyrics, or both.
+    - The user can set DJ Mini to skip songs whose titles contain some text, such as 'TV Size'. Such songs are never picked as next songs, and playArtist and playSongwriter never play them. playSong still plays the song asked for first, and playAlbum plays every song of the album."
     appfn:displayDescription="@string/app_functions_display_description" />

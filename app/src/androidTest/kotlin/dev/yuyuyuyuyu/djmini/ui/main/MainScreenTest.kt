@@ -12,7 +12,17 @@ class MainScreenTest {
 
     @Before
     fun setup() {
-        composeTestRule.setContent { MainScreen(FAKE_DATA, GeminiAvailability.Available, MusicAccess.Granted, {}) }
+        composeTestRule.setContent {
+            MainScreen(
+                data = FAKE_DATA,
+                geminiAvailability = GeminiAvailability.Available,
+                musicAccess = MusicAccess.Granted,
+                onRequestMusicAccess = {},
+                excludedTitlePatterns = emptyList(),
+                onAddExcludedTitlePattern = {},
+                onRemoveExcludedTitlePattern = {},
+            )
+        }
     }
 
     @Test

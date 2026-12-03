@@ -15,6 +15,7 @@ class SimilarSongs(
     suspend fun pickNext(
         songId: Long,
         excludedSongIds: Set<Long>,
+        excludedTitlePatterns: Set<String>,
     ): Song? {
         val ranked = rankBySimilarity(songId) { it != songId && it !in excludedSongIds }
         val library = MusicLibrary(context)
@@ -23,6 +24,7 @@ class SimilarSongs(
                 ranked
                     .asSequence()
                     .mapNotNull { library.findSong(it) }
+                    .filterNot { it.titleContainsAnyOf(excludedTitlePatterns) }
                     .take(CANDIDATES)
                     .toList()
             }

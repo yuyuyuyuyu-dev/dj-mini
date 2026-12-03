@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import dev.yuyuyuyuyu.djmini.music.Credit
+import dev.yuyuyuyuyu.djmini.music.ExcludedTitlePatterns
 import dev.yuyuyuyuyu.djmini.music.MusicLibrary
 import dev.yuyuyuyuyu.djmini.music.Song
 import dev.yuyuyuyuyu.djmini.music.continuesWithSimilarSongs
@@ -15,6 +16,7 @@ import dev.yuyuyuyuyu.djmini.similar.SongIndexWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -36,7 +38,13 @@ internal class SimilarSongQueue(
             scope.launch {
                 SongIndexWorker.update(context)
                 val credit = mediaItem.similarSongsCredit
-                val next = pickNext(after = mediaItem, playedSongIds = playedSongIds, credit = credit) ?: return@launch
+                val next =
+                    pickNext(
+                        after = mediaItem,
+                        playedSongIds = playedSongIds,
+                        credit = credit,
+                        excludedTitlePatterns = ExcludedTitlePatterns(context).all.first(),
+                    ) ?: return@launch
                 if (player.currentMediaItem?.mediaId != mediaItem.mediaId || player.hasNextMediaItem()) return@launch
                 player.addMediaItem(next.toMediaItemContinuedBySimilarSongs(credit = credit))
                 if (player.playbackState == Player.STATE_ENDED) player.seekToNextMediaItem()
@@ -47,10 +55,18 @@ internal class SimilarSongQueue(
         after: MediaItem,
         playedSongIds: Set<Long>,
         credit: Credit?,
+        excludedTitlePatterns: Set<String>,
     ): Song? {
-        if (credit == null) return SimilarSongs(context).pickNext(after.songId, playedSongIds)
+        if (credit == null) {
+            return SimilarSongs(context).pickNext(
+                songId = after.songId,
+                excludedSongIds = playedSongIds,
+                excludedTitlePatterns = excludedTitlePatterns,
+            )
+        }
         val unplayedCreditedSongs =
-            withContext(Dispatchers.IO) { MusicLibrary(context).songsCredited(credit) }.filterNot { it.id in playedSongIds }
+            withContext(Dispatchers.IO) { MusicLibrary(context).songsCredited(credit) }
+                .filterNot { it.id in playedSongIds || it.titleContainsAnyOf(excludedTitlePatterns) }
         return SimilarSongs(context).pickNextAmong(after.songId, unplayedCreditedSongs) ?: unplayedCreditedSongs.randomOrNull()
     }
 }

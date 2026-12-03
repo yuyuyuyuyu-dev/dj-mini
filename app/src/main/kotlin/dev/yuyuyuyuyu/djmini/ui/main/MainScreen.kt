@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
@@ -22,16 +24,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.yuyuyuyuyu.djmini.R
 import dev.yuyuyuyuyu.djmini.data.DefaultDataRepository
+import dev.yuyuyuyuyu.djmini.music.ExcludedTitlePatterns
 import dev.yuyuyuyuyu.mycomposables.MyMaterialDynamicTheme
 
 @Composable
 fun MainScreen(
     modifier: Modifier = Modifier,
     viewModel: MainScreenViewModel = viewModel { MainScreenViewModel(DefaultDataRepository()) },
+    excludedTitlePatternsViewModel: ExcludedTitlePatternsViewModel =
+        viewModel { ExcludedTitlePatternsViewModel(ExcludedTitlePatterns(checkNotNull(this[APPLICATION_KEY]))) },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     when (val state = uiState) {
@@ -47,11 +53,15 @@ fun MainScreen(
         is MainScreenUiState.Success -> {
             val geminiAvailability = rememberGeminiAvailability()
             val musicAccess = rememberMusicAccess()
+            val excludedTitlePatterns by excludedTitlePatternsViewModel.patterns.collectAsStateWithLifecycle()
             MainScreen(
                 data = state.data,
                 geminiAvailability = geminiAvailability,
                 musicAccess = musicAccess.state,
                 onRequestMusicAccess = musicAccess.request,
+                excludedTitlePatterns = excludedTitlePatterns,
+                onAddExcludedTitlePattern = excludedTitlePatternsViewModel::add,
+                onRemoveExcludedTitlePattern = excludedTitlePatternsViewModel::remove,
                 modifier = modifier,
             )
         }
@@ -69,6 +79,9 @@ internal fun MainScreen(
     geminiAvailability: GeminiAvailability,
     musicAccess: MusicAccess,
     onRequestMusicAccess: () -> Unit,
+    excludedTitlePatterns: List<String>,
+    onAddExcludedTitlePattern: (String) -> Unit,
+    onRemoveExcludedTitlePattern: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -86,7 +99,10 @@ internal fun MainScreen(
     ) { innerPadding ->
 
         Column(
-            modifier = Modifier.padding(innerPadding),
+            modifier =
+                Modifier
+                    .padding(innerPadding)
+                    .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             data.forEach { Greeting(it) }
@@ -104,6 +120,12 @@ internal fun MainScreen(
 
                 GeminiAvailability.Available -> {
                     MusicAccessSection(musicAccess, onRequestMusicAccess)
+                    ExcludedTitlePatternsSection(
+                        patterns = excludedTitlePatterns,
+                        onAddPattern = onAddExcludedTitlePattern,
+                        onRemovePattern = onRemoveExcludedTitlePattern,
+                        modifier = Modifier.padding(24.dp, 24.dp),
+                    )
                 }
 
                 GeminiAvailability.Unavailable -> {
@@ -157,5 +179,15 @@ fun Greeting(
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
 fun MainScreenPreview() {
-    MyMaterialDynamicTheme { MainScreen(listOf("Android"), GeminiAvailability.Available, MusicAccess.NotGranted, {}) }
+    MyMaterialDynamicTheme {
+        MainScreen(
+            data = listOf("Android"),
+            geminiAvailability = GeminiAvailability.Available,
+            musicAccess = MusicAccess.NotGranted,
+            onRequestMusicAccess = {},
+            excludedTitlePatterns = listOf("TV Size"),
+            onAddExcludedTitlePattern = {},
+            onRemoveExcludedTitlePattern = {},
+        )
+    }
 }

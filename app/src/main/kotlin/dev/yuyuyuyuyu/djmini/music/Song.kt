@@ -16,4 +16,6 @@ data class Song(
             Credit.Role.ARTIST -> listOfNotNull(artist)
             Credit.Role.SONGWRITER -> listOfNotNull(composer, lyricist)
         }
+
+    fun titleContainsAnyOf(patterns: Set<String>): Boolean = patterns.any { title.contains(it, ignoreCase = true) }
 }

@@ -276,29 +276,7 @@ class MusicAppFunctionServiceTest {
             val response = executePlayArtist(artist = artist.lowercase())
 
             // Assert
-            val playedSong =
-                (response as ExecuteAppFunctionResponse.Success)
-                    .returnValue
-                    .getAppFunctionData(ExecuteAppFunctionResponse.Success.PROPERTY_RETURN_VALUE)!!
-                    .deserialize(PlayedSong::class.java)
-            assertTrue(playedSong.title in songsByArtist.keys)
-            withMediaController { controller ->
-                awaitMediaItemCount(controller, songsByArtist.size)
-                withTimeout(1.minutes) {
-                    while (controller.playbackState != Player.STATE_ENDED) delay(100)
-                }
-                delay(5.seconds)
-                assertEquals(Player.STATE_ENDED, controller.playbackState)
-                assertEquals(
-                    songsByArtist.keys.sorted(),
-                    List(controller.mediaItemCount) {
-                        controller
-                            .getMediaItemAt(it)
-                            .mediaMetadata.title
-                            .toString()
-                    }.sorted(),
-                )
-            }
+            assertEverySongPlayedOnceAndThenStopped(response = response, titles = songsByArtist.keys)
         }
 
     @Test
@@ -364,11 +342,77 @@ class MusicAppFunctionServiceTest {
             assertTrue((response as ExecuteAppFunctionResponse.Error).error is AppFunctionInvalidArgumentException)
         }
 
+    @Test
+    fun shouldPlayEverySongWhoseMusicOrLyricsTheSongwriterWroteOnceAndThenStop() =
+        runBlocking {
+            // Arrange
+            val id = UUID.randomUUID()
+            val songwriter = "DJ Mini Test Songwriter $id"
+            val otherSongwriter = "DJ Mini Test Other Songwriter $id"
+            val songsBySongwriter =
+                mapOf(
+                    "Music $id" to mapOf("COMPOSER" to songwriter, "LYRICIST" to otherSongwriter),
+                    "Lyrics $id" to mapOf("COMPOSER" to otherSongwriter, "LYRICIST" to songwriter),
+                    "Both $id" to mapOf("COMPOSER" to songwriter, "LYRICIST" to songwriter),
+                    "Shared $id" to mapOf("COMPOSER" to "$otherSongwriter / $songwriter"),
+                )
+            songsBySongwriter.forEach { (title, tags) -> insertTaggedSong(title = title, tags = tags) }
+            insertTaggedSong(title = "Performed $id", tags = mapOf("ARTIST" to songwriter, "COMPOSER" to otherSongwriter))
+            insertTaggedSong(title = "Longer Name $id", tags = mapOf("COMPOSER" to "${songwriter}B", "LYRICIST" to "${songwriter}B"))
+
+            // Act
+            val response = executePlaySongwriter(songwriter = songwriter.lowercase())
+
+            // Assert
+            assertEverySongPlayedOnceAndThenStopped(response = response, titles = songsBySongwriter.keys)
+        }
+
+    @Test
+    fun shouldNotPlaySongsThatTheArtistOnlyPerformsForTheSongwriter() =
+        runBlocking {
+            // Arrange
+            val name = "DJ Mini Test Singer ${UUID.randomUUID()}"
+            insertTaggedSong(title = "Performed $name", tags = mapOf("ARTIST" to name))
+
+            // Act
+            val response = executePlaySongwriter(songwriter = name)
+
+            // Assert
+            assertTrue((response as ExecuteAppFunctionResponse.Error).error is AppFunctionElementNotFoundException)
+        }
+
+    @Test
+    fun shouldNotPlaySongsThatTheSongwriterOnlyWroteForTheArtist() =
+        runBlocking {
+            // Arrange
+            val name = "DJ Mini Test Writer ${UUID.randomUUID()}"
+            insertTaggedSong(title = "Written $name", tags = mapOf("COMPOSER" to name, "LYRICIST" to name))
+
+            // Act
+            val response = executePlayArtist(artist = name)
+
+            // Assert
+            assertTrue((response as ExecuteAppFunctionResponse.Error).error is AppFunctionElementNotFoundException)
+        }
+
+    @Test
+    fun shouldFailWhenNoSongwriterIsGiven() =
+        runBlocking {
+            // Act
+            val response = executePlaySongwriter(songwriter = " ")
+
+            // Assert
+            assertTrue((response as ExecuteAppFunctionResponse.Error).error is AppFunctionInvalidArgumentException)
+        }
+
     private suspend fun executePlaySong(title: String): ExecuteAppFunctionResponse = executeAppFunction("playSong", "title" to title)
 
     private suspend fun executePlayAlbum(album: String): ExecuteAppFunctionResponse = executeAppFunction("playAlbum", "album" to album)
 
     private suspend fun executePlayArtist(artist: String): ExecuteAppFunctionResponse = executeAppFunction("playArtist", "artist" to artist)
+
+    private suspend fun executePlaySongwriter(songwriter: String): ExecuteAppFunctionResponse =
+        executeAppFunction("playSongwriter", "songwriter" to songwriter)
 
     private suspend fun executeAppFunction(
         name: String,
@@ -401,6 +445,35 @@ class MusicAppFunctionServiceTest {
                 .toString()
         }
 
+    private suspend fun assertEverySongPlayedOnceAndThenStopped(
+        response: ExecuteAppFunctionResponse,
+        titles: Set<String>,
+    ) {
+        val playedSong =
+            (response as ExecuteAppFunctionResponse.Success)
+                .returnValue
+                .getAppFunctionData(ExecuteAppFunctionResponse.Success.PROPERTY_RETURN_VALUE)!!
+                .deserialize(PlayedSong::class.java)
+        assertTrue(playedSong.title in titles)
+        withMediaController { controller ->
+            awaitMediaItemCount(controller, titles.size)
+            withTimeout(1.minutes) {
+                while (controller.playbackState != Player.STATE_ENDED) delay(100)
+            }
+            delay(5.seconds)
+            assertEquals(Player.STATE_ENDED, controller.playbackState)
+            assertEquals(
+                titles.sorted(),
+                List(controller.mediaItemCount) {
+                    controller
+                        .getMediaItemAt(it)
+                        .mediaMetadata.title
+                        .toString()
+                }.sorted(),
+            )
+        }
+    }
+
     private suspend fun awaitMediaItemCount(
         controller: MediaController,
         count: Int,
@@ -429,7 +502,13 @@ class MusicAppFunctionServiceTest {
         artist: String,
         title: String,
         samples: FloatArray,
-    ) = insertSongFile("$title.flac", "audio/flac", flac(samples, mapOf("TITLE" to title, "ARTIST" to artist)))
+    ) = insertTaggedSong(title = title, tags = mapOf("ARTIST" to artist), samples = samples)
+
+    private fun insertTaggedSong(
+        title: String,
+        tags: Map<String, String>,
+        samples: FloatArray = silence(),
+    ) = insertSongFile("$title.flac", "audio/flac", flac(samples, mapOf("TITLE" to title) + tags))
 
     private fun insertSongFile(
         displayName: String,

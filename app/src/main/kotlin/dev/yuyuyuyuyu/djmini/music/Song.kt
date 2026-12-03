@@ -8,4 +8,12 @@ data class Song(
     val title: String,
     val artist: String?,
     val album: String?,
-)
+    val composer: String?,
+    val lyricist: String?,
+) {
+    fun namesCreditedAs(role: Credit.Role): List<String> =
+        when (role) {
+            Credit.Role.ARTIST -> listOfNotNull(artist)
+            Credit.Role.SONGWRITER -> listOfNotNull(composer, lyricist)
+        }
+}

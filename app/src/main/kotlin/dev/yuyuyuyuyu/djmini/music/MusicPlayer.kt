@@ -16,10 +16,10 @@ class MusicPlayer(
 ) {
     suspend fun playAndContinueWithSimilarSongs(song: Song) = play(listOf(song.toMediaItemContinuedBySimilarSongs()))
 
-    suspend fun playAndContinueWithSimilarSongsBy(
-        artist: String,
+    suspend fun playAndContinueWithSimilarSongsCredited(
+        credit: Credit,
         firstSong: Song,
-    ) = play(listOf(firstSong.toMediaItemContinuedBySimilarSongs(artist = artist)))
+    ) = play(listOf(firstSong.toMediaItemContinuedBySimilarSongs(credit = credit)))
 
     suspend fun playToTheEnd(album: Album) = play(album.songs.map { it.toMediaItem() })
 

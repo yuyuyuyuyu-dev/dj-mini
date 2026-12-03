@@ -10,6 +10,7 @@ import androidx.appfunctions.AppFunctionSerializable
 import androidx.appfunctions.AppFunctionService
 import androidx.appfunctions.AppFunctionServiceEntryPoint
 import dev.yuyuyuyuyu.djmini.music.Album
+import dev.yuyuyuyuyu.djmini.music.Credit
 import dev.yuyuyuyuyu.djmini.music.MusicLibrary
 import dev.yuyuyuyuyu.djmini.music.MusicPlayer
 import dev.yuyuyuyuyu.djmini.music.Song
@@ -28,7 +29,8 @@ abstract class BaseMusicAppFunctionService : AppFunctionService() {
      * Matching is case-insensitive and accepts partial text. When several songs match, the song whose title is exactly the
      * given title is played; otherwise the first match in title order is played.
      *
-     * To play a whole album, use playAlbum instead. To play only songs by one artist, use playArtist instead.
+     * To play a whole album, use playAlbum instead. To play only songs by one artist, use playArtist instead. To play only
+     * songs whose music or lyrics one person wrote, use playSongwriter instead.
      *
      * @param title Text in the title of the song to play, such as "Clair de Lune". Null to match any title.
      * @param artist Text in the name of the artist of the song to play, such as "Debussy". Null to match any artist.
@@ -59,12 +61,28 @@ abstract class BaseMusicAppFunctionService : AppFunctionService() {
      * @return The song that started playing first.
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
-    suspend fun playArtist(artist: String): PlayedSong {
-        val trimmedArtist = artist.trim()
-        val firstSong = findSongsBy(trimmedArtist).random()
-        MusicPlayer(this).playAndContinueWithSimilarSongsBy(artist = trimmedArtist, firstSong = firstSong)
-        return firstSong.toPlayedSong()
-    }
+    suspend fun playArtist(artist: String): PlayedSong = playSongsCredited(Credit(role = Credit.Role.ARTIST, name = artist.trim()))
+
+    /**
+     * Plays only songs on this device whose music or lyrics were written by one songwriter, whether as composer, as lyricist,
+     * or as both. The first song is picked at random from the songs by the songwriter, and each next song at random from the
+     * three songs by the songwriter that sound most like the song before, without playing any song twice. Playback stops after
+     * every song by the songwriter has played.
+     *
+     * Only the composer and the lyricist of each song are matched, not its artist. To play songs that one artist performs,
+     * use playArtist instead.
+     *
+     * Matching is case-insensitive. A song is played when its composer or its lyricist contains the given name as a whole: the
+     * name starts and ends at the start or end of the credit, a space, or a punctuation mark. So songs that credit the given
+     * songwriter among others, such as "Writer A, Writer B", are played, but songs by "Writer AB" are not played for
+     * "Writer A".
+     *
+     * @param songwriter The name of the composer or lyricist whose songs to play, such as "Joe Hisaishi" or "Yu Aku".
+     * @return The song that started playing first.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun playSongwriter(songwriter: String): PlayedSong =
+        playSongsCredited(Credit(role = Credit.Role.SONGWRITER, name = songwriter.trim()))
 
     /**
      * Plays every song of one album saved on this device in track order, and stops after the last song of the album.
@@ -96,11 +114,18 @@ abstract class BaseMusicAppFunctionService : AppFunctionService() {
             ?: throw AppFunctionElementNotFoundException("No album on this device matches the given title and artist.")
     }
 
-    private suspend fun findSongsBy(artist: String): List<Song> {
-        if (artist.isEmpty()) throw AppFunctionInvalidArgumentException("Give the name of the artist.")
+    private suspend fun playSongsCredited(credit: Credit): PlayedSong {
+        val firstSong = findSongsCredited(credit).random()
+        MusicPlayer(this).playAndContinueWithSimilarSongsCredited(credit = credit, firstSong = firstSong)
+        return firstSong.toPlayedSong()
+    }
+
+    private suspend fun findSongsCredited(credit: Credit): List<Song> {
+        val role = credit.role.name.lowercase()
+        if (credit.name.isEmpty()) throw AppFunctionInvalidArgumentException("Give the name of the $role.")
         requireMusicAccess()
-        return withContext(Dispatchers.IO) { MusicLibrary(this@BaseMusicAppFunctionService).songsBy(artist) }
-            .ifEmpty { throw AppFunctionElementNotFoundException("No song on this device is by the given artist.") }
+        return withContext(Dispatchers.IO) { MusicLibrary(this@BaseMusicAppFunctionService).songsCredited(credit) }
+            .ifEmpty { throw AppFunctionElementNotFoundException("No song on this device is by the given $role.") }
     }
 
     private suspend fun findSong(

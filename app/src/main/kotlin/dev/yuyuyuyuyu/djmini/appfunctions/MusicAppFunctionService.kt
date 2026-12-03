@@ -51,10 +51,11 @@ abstract class BaseMusicAppFunctionService : AppFunctionService() {
      * and each next song at random from the three songs by the artist that sound most like the song before, without playing
      * any song twice. Playback stops after every song by the artist has played.
      *
-     * Matching is case-insensitive and accepts partial text, so songs whose artist names the given artist among others, such
-     * as songs featuring the artist, are played too.
+     * Matching is case-insensitive. A song is played when its artist contains the given name as a whole: the name starts and
+     * ends at the start or end of the artist, a space, or a punctuation mark. So songs that credit the given artist among
+     * others, such as "Artist A, Artist B", are played, but songs by "Artist AB" are not played for "Artist A".
      *
-     * @param artist Text in the name of the artist whose songs to play, such as "The Beatles".
+     * @param artist The name of the artist whose songs to play, such as "The Beatles".
      * @return The song that started playing first.
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)

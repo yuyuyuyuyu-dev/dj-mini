@@ -255,14 +255,21 @@ class MusicAppFunctionServiceTest {
         }
 
     @Test
-    fun shouldPlayEverySongByTheArtistOnceAndThenStop() =
+    fun shouldPlayEverySongCreditedToTheArtistOnceAndThenStop() =
         runBlocking {
             // Arrange
             val id = UUID.randomUUID()
             val artist = "DJ Mini Test Artist $id"
-            val songsByArtist = listOf("First $id", "Second $id", "Third $id")
-            songsByArtist.forEach { insertArtistSong(artist = artist, title = it, samples = silence()) }
-            insertArtistSong(artist = "DJ Mini Test Other Artist $id", title = "Other $id", samples = silence())
+            val otherArtist = "DJ Mini Test Other Artist $id"
+            val songsByArtist =
+                mapOf(
+                    "Alone $id" to artist,
+                    "Shared $id" to "$artist、$otherArtist",
+                    "Featured $id" to "$otherArtist feat. $artist",
+                )
+            songsByArtist.forEach { (title, credit) -> insertArtistSong(artist = credit, title = title, samples = silence()) }
+            insertArtistSong(artist = otherArtist, title = "Other $id", samples = silence())
+            insertArtistSong(artist = "${artist}B", title = "Longer Name $id", samples = silence())
             insertSong("DJ Mini Test Song $id")
 
             // Act
@@ -274,7 +281,7 @@ class MusicAppFunctionServiceTest {
                     .returnValue
                     .getAppFunctionData(ExecuteAppFunctionResponse.Success.PROPERTY_RETURN_VALUE)!!
                     .deserialize(PlayedSong::class.java)
-            assertTrue(playedSong.title in songsByArtist)
+            assertTrue(playedSong.title in songsByArtist.keys)
             withMediaController { controller ->
                 awaitMediaItemCount(controller, songsByArtist.size)
                 withTimeout(1.minutes) {
@@ -283,7 +290,7 @@ class MusicAppFunctionServiceTest {
                 delay(5.seconds)
                 assertEquals(Player.STATE_ENDED, controller.playbackState)
                 assertEquals(
-                    songsByArtist.sorted(),
+                    songsByArtist.keys.sorted(),
                     List(controller.mediaItemCount) {
                         controller
                             .getMediaItemAt(it)

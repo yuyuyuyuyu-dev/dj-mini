@@ -67,8 +67,14 @@ class MusicLibrary(
         )
     }
 
-    fun songsBy(artist: String): List<Song> =
-        querySongs("$IS_MUSIC AND ${Media.ARTIST} $LIKE", arrayOf("%${artist.escapeForLike()}%"), "${Media.TITLE} COLLATE NOCASE ASC")
+    fun songsBy(artist: String): List<Song> {
+        val wholeName = Regex("(?<!$NAME_CHARACTER)${Regex.escape(artist)}(?!$NAME_CHARACTER)", setOf(RegexOption.IGNORE_CASE))
+        return querySongs(
+            "$IS_MUSIC AND ${Media.ARTIST} $LIKE",
+            arrayOf("%${artist.escapeForLike()}%"),
+            "${Media.TITLE} COLLATE NOCASE ASC",
+        ).filter { it.artist != null && wholeName.containsMatchIn(it.artist) }
+    }
 
     fun findSong(id: Long): Song? = querySongs("$IS_MUSIC AND ${Media._ID} = ?", arrayOf(id.toString()), null).firstOrNull()
 
@@ -153,5 +159,6 @@ class MusicLibrary(
     private companion object {
         const val IS_MUSIC = "${Media.IS_MUSIC} != 0"
         const val LIKE = "LIKE ? ESCAPE '\\'"
+        const val NAME_CHARACTER = """[\p{L}\p{M}\p{N}]"""
     }
 }

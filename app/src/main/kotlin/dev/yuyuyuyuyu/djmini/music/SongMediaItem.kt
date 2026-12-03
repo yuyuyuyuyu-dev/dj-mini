@@ -7,11 +7,12 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 
 private const val CONTINUES_WITH_SIMILAR_SONGS = "dev.yuyuyuyuyu.djmini.CONTINUES_WITH_SIMILAR_SONGS"
-private const val SIMILAR_SONGS_ARTIST = "dev.yuyuyuyuyu.djmini.SIMILAR_SONGS_ARTIST"
+private const val SIMILAR_SONGS_CREDIT_ROLE = "dev.yuyuyuyuyu.djmini.SIMILAR_SONGS_CREDIT_ROLE"
+private const val SIMILAR_SONGS_CREDIT_NAME = "dev.yuyuyuyuyu.djmini.SIMILAR_SONGS_CREDIT_NAME"
 
 fun Song.toMediaItem(): MediaItem = mediaItemBuilder().build()
 
-fun Song.toMediaItemContinuedBySimilarSongs(artist: String? = null): MediaItem =
+fun Song.toMediaItemContinuedBySimilarSongs(credit: Credit? = null): MediaItem =
     mediaItemBuilder()
         .setRequestMetadata(
             MediaItem.RequestMetadata
@@ -19,7 +20,8 @@ fun Song.toMediaItemContinuedBySimilarSongs(artist: String? = null): MediaItem =
                 .setExtras(
                     Bundle().apply {
                         putBoolean(CONTINUES_WITH_SIMILAR_SONGS, true)
-                        putString(SIMILAR_SONGS_ARTIST, artist)
+                        putString(SIMILAR_SONGS_CREDIT_ROLE, credit?.role?.name)
+                        putString(SIMILAR_SONGS_CREDIT_NAME, credit?.name)
                     },
                 ).build(),
         ).build()
@@ -35,6 +37,8 @@ private fun Song.mediaItemBuilder(): MediaItem.Builder =
                 .setTitle(title)
                 .setArtist(artist)
                 .setAlbumTitle(album)
+                .setComposer(composer)
+                .setWriter(lyricist)
                 .build(),
         )
 
@@ -44,5 +48,10 @@ val MediaItem.songId: Long
 val MediaItem.continuesWithSimilarSongs: Boolean
     get() = requestMetadata.extras?.getBoolean(CONTINUES_WITH_SIMILAR_SONGS) == true
 
-val MediaItem.similarSongsArtist: String?
-    get() = requestMetadata.extras?.getString(SIMILAR_SONGS_ARTIST)
+val MediaItem.similarSongsCredit: Credit?
+    get() {
+        val extras = requestMetadata.extras ?: return null
+        val role = extras.getString(SIMILAR_SONGS_CREDIT_ROLE) ?: return null
+        val name = extras.getString(SIMILAR_SONGS_CREDIT_NAME) ?: return null
+        return Credit(role = Credit.Role.valueOf(role), name = name)
+    }

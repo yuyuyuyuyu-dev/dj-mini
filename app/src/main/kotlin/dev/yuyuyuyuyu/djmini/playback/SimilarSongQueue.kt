@@ -3,10 +3,11 @@ package dev.yuyuyuyuyu.djmini.playback
 import android.content.Context
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import dev.yuyuyuyuyu.djmini.music.Credit
 import dev.yuyuyuyuyu.djmini.music.MusicLibrary
 import dev.yuyuyuyuyu.djmini.music.Song
 import dev.yuyuyuyuyu.djmini.music.continuesWithSimilarSongs
-import dev.yuyuyuyuyu.djmini.music.similarSongsArtist
+import dev.yuyuyuyuyu.djmini.music.similarSongsCredit
 import dev.yuyuyuyuyu.djmini.music.songId
 import dev.yuyuyuyuyu.djmini.music.toMediaItemContinuedBySimilarSongs
 import dev.yuyuyuyuyu.djmini.similar.SimilarSongs
@@ -34,10 +35,10 @@ internal class SimilarSongQueue(
         search =
             scope.launch {
                 SongIndexWorker.update(context)
-                val artist = mediaItem.similarSongsArtist
-                val next = pickNext(after = mediaItem, playedSongIds = playedSongIds, artist = artist) ?: return@launch
+                val credit = mediaItem.similarSongsCredit
+                val next = pickNext(after = mediaItem, playedSongIds = playedSongIds, credit = credit) ?: return@launch
                 if (player.currentMediaItem?.mediaId != mediaItem.mediaId || player.hasNextMediaItem()) return@launch
-                player.addMediaItem(next.toMediaItemContinuedBySimilarSongs(artist = artist))
+                player.addMediaItem(next.toMediaItemContinuedBySimilarSongs(credit = credit))
                 if (player.playbackState == Player.STATE_ENDED) player.seekToNextMediaItem()
             }
     }
@@ -45,11 +46,11 @@ internal class SimilarSongQueue(
     private suspend fun pickNext(
         after: MediaItem,
         playedSongIds: Set<Long>,
-        artist: String?,
+        credit: Credit?,
     ): Song? {
-        if (artist == null) return SimilarSongs(context).pickNext(after.songId, playedSongIds)
-        val unplayedSongsByArtist =
-            withContext(Dispatchers.IO) { MusicLibrary(context).songsBy(artist) }.filterNot { it.id in playedSongIds }
-        return SimilarSongs(context).pickNextAmong(after.songId, unplayedSongsByArtist) ?: unplayedSongsByArtist.randomOrNull()
+        if (credit == null) return SimilarSongs(context).pickNext(after.songId, playedSongIds)
+        val unplayedCreditedSongs =
+            withContext(Dispatchers.IO) { MusicLibrary(context).songsCredited(credit) }.filterNot { it.id in playedSongIds }
+        return SimilarSongs(context).pickNextAmong(after.songId, unplayedCreditedSongs) ?: unplayedCreditedSongs.randomOrNull()
     }
 }

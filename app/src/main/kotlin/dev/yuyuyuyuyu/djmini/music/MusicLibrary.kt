@@ -67,13 +67,14 @@ class MusicLibrary(
         )
     }
 
-    fun songsBy(artist: String): List<Song> {
-        val wholeName = Regex("(?<!$NAME_CHARACTER)${Regex.escape(artist)}(?!$NAME_CHARACTER)", setOf(RegexOption.IGNORE_CASE))
+    fun songsCredited(credit: Credit): List<Song> {
+        val wholeName =
+            Regex("(?<!$NAME_CHARACTER)${Regex.escape(credit.name)}(?!$NAME_CHARACTER)", setOf(RegexOption.IGNORE_CASE))
         return querySongs(
-            "$IS_MUSIC AND ${Media.ARTIST} $LIKE",
-            arrayOf("%${artist.escapeForLike()}%"),
+            "$IS_MUSIC AND ${credit.role.column} $LIKE",
+            arrayOf("%${credit.name.escapeForLike()}%"),
             "${Media.TITLE} COLLATE NOCASE ASC",
-        ).filter { it.artist != null && wholeName.containsMatchIn(it.artist) }
+        ).filter { song -> song.namesCreditedAs(credit.role)?.let { wholeName.containsMatchIn(it) } == true }
     }
 
     fun findSong(id: Long): Song? = querySongs("$IS_MUSIC AND ${Media._ID} = ?", arrayOf(id.toString()), null).firstOrNull()
@@ -92,7 +93,7 @@ class MusicLibrary(
         context.contentResolver
             .query(
                 Media.EXTERNAL_CONTENT_URI,
-                arrayOf(Media._ID, Media.TITLE, Media.ARTIST, Media.ALBUM),
+                arrayOf(Media._ID, Media.TITLE, Media.ARTIST, Media.ALBUM, Media.COMPOSER, Media.WRITER),
                 selection,
                 selectionArgs,
                 sortOrder,
@@ -104,6 +105,8 @@ class MusicLibrary(
         val titleColumn = getColumnIndexOrThrow(Media.TITLE)
         val artistColumn = getColumnIndexOrThrow(Media.ARTIST)
         val albumColumn = getColumnIndexOrThrow(Media.ALBUM)
+        val composerColumn = getColumnIndexOrThrow(Media.COMPOSER)
+        val lyricistColumn = getColumnIndexOrThrow(Media.WRITER)
         return buildList {
             while (moveToNext()) {
                 val id = getLong(idColumn)
@@ -114,6 +117,8 @@ class MusicLibrary(
                         title = getString(titleColumn),
                         artist = getString(artistColumn).knownOrNull(),
                         album = getString(albumColumn).knownOrNull(),
+                        composer = getString(composerColumn).knownOrNull(),
+                        lyricist = getString(lyricistColumn).knownOrNull(),
                     ),
                 )
             }

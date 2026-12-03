@@ -7,10 +7,9 @@ data class Credit(
     val name: String,
 ) {
     enum class Role(
-        val column: String,
+        val columns: List<String>,
     ) {
-        ARTIST(Media.ARTIST),
-        COMPOSER(Media.COMPOSER),
-        LYRICIST(Media.WRITER),
+        ARTIST(listOf(Media.ARTIST)),
+        SONGWRITER(listOf(Media.COMPOSER, Media.WRITER)),
     }
 }

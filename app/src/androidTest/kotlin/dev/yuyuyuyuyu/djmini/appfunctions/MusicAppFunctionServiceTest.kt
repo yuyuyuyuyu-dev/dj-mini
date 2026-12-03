@@ -343,92 +343,63 @@ class MusicAppFunctionServiceTest {
         }
 
     @Test
-    fun shouldPlayEverySongComposedByTheComposerOnceAndThenStop() =
+    fun shouldPlayEverySongWhoseMusicOrLyricsTheSongwriterWroteOnceAndThenStop() =
         runBlocking {
             // Arrange
             val id = UUID.randomUUID()
-            val composer = "DJ Mini Test Composer $id"
-            val otherComposer = "DJ Mini Test Other Composer $id"
-            val songsByComposer =
+            val songwriter = "DJ Mini Test Songwriter $id"
+            val otherSongwriter = "DJ Mini Test Other Songwriter $id"
+            val songsBySongwriter =
                 mapOf(
-                    "Alone $id" to composer,
-                    "Shared $id" to "$otherComposer / $composer",
+                    "Music $id" to mapOf("COMPOSER" to songwriter, "LYRICIST" to otherSongwriter),
+                    "Lyrics $id" to mapOf("COMPOSER" to otherSongwriter, "LYRICIST" to songwriter),
+                    "Both $id" to mapOf("COMPOSER" to songwriter, "LYRICIST" to songwriter),
+                    "Shared $id" to mapOf("COMPOSER" to "$otherSongwriter / $songwriter"),
                 )
-            songsByComposer.forEach { (title, credit) -> insertTaggedSong(title = title, tags = mapOf("COMPOSER" to credit)) }
-            insertTaggedSong(title = "Other $id", tags = mapOf("COMPOSER" to otherComposer, "ARTIST" to composer, "LYRICIST" to composer))
-            insertTaggedSong(title = "Longer Name $id", tags = mapOf("COMPOSER" to "${composer}B"))
+            songsBySongwriter.forEach { (title, tags) -> insertTaggedSong(title = title, tags = tags) }
+            insertTaggedSong(title = "Performed $id", tags = mapOf("ARTIST" to songwriter, "COMPOSER" to otherSongwriter))
+            insertTaggedSong(title = "Longer Name $id", tags = mapOf("COMPOSER" to "${songwriter}B", "LYRICIST" to "${songwriter}B"))
 
             // Act
-            val response = executePlayComposer(composer = composer.lowercase())
+            val response = executePlaySongwriter(songwriter = songwriter.lowercase())
 
             // Assert
-            assertEverySongPlayedOnceAndThenStopped(response = response, titles = songsByComposer.keys)
+            assertEverySongPlayedOnceAndThenStopped(response = response, titles = songsBySongwriter.keys)
         }
 
     @Test
-    fun shouldFailWhenNoSongIsByTheComposer() =
+    fun shouldNotPlaySongsThatTheArtistOnlyPerformsForTheSongwriter() =
         runBlocking {
             // Arrange
-            val composer = "DJ Mini Missing Composer ${UUID.randomUUID()}"
+            val name = "DJ Mini Test Singer ${UUID.randomUUID()}"
+            insertTaggedSong(title = "Performed $name", tags = mapOf("ARTIST" to name))
 
             // Act
-            val response = executePlayComposer(composer = composer)
+            val response = executePlaySongwriter(songwriter = name)
 
             // Assert
             assertTrue((response as ExecuteAppFunctionResponse.Error).error is AppFunctionElementNotFoundException)
         }
 
     @Test
-    fun shouldFailWhenNoComposerIsGiven() =
-        runBlocking {
-            // Act
-            val response = executePlayComposer(composer = " ")
-
-            // Assert
-            assertTrue((response as ExecuteAppFunctionResponse.Error).error is AppFunctionInvalidArgumentException)
-        }
-
-    @Test
-    fun shouldPlayEverySongWrittenByTheLyricistOnceAndThenStop() =
+    fun shouldNotPlaySongsThatTheSongwriterOnlyWroteForTheArtist() =
         runBlocking {
             // Arrange
-            val id = UUID.randomUUID()
-            val lyricist = "DJ Mini Test Lyricist $id"
-            val otherLyricist = "DJ Mini Test Other Lyricist $id"
-            val songsByLyricist =
-                mapOf(
-                    "Alone $id" to lyricist,
-                    "Shared $id" to "$lyricist & $otherLyricist",
-                )
-            songsByLyricist.forEach { (title, credit) -> insertTaggedSong(title = title, tags = mapOf("LYRICIST" to credit)) }
-            insertTaggedSong(title = "Other $id", tags = mapOf("LYRICIST" to otherLyricist, "ARTIST" to lyricist, "COMPOSER" to lyricist))
-            insertTaggedSong(title = "Longer Name $id", tags = mapOf("LYRICIST" to "${lyricist}B"))
+            val name = "DJ Mini Test Writer ${UUID.randomUUID()}"
+            insertTaggedSong(title = "Written $name", tags = mapOf("COMPOSER" to name, "LYRICIST" to name))
 
             // Act
-            val response = executePlayLyricist(lyricist = lyricist.lowercase())
-
-            // Assert
-            assertEverySongPlayedOnceAndThenStopped(response = response, titles = songsByLyricist.keys)
-        }
-
-    @Test
-    fun shouldFailWhenNoSongIsByTheLyricist() =
-        runBlocking {
-            // Arrange
-            val lyricist = "DJ Mini Missing Lyricist ${UUID.randomUUID()}"
-
-            // Act
-            val response = executePlayLyricist(lyricist = lyricist)
+            val response = executePlayArtist(artist = name)
 
             // Assert
             assertTrue((response as ExecuteAppFunctionResponse.Error).error is AppFunctionElementNotFoundException)
         }
 
     @Test
-    fun shouldFailWhenNoLyricistIsGiven() =
+    fun shouldFailWhenNoSongwriterIsGiven() =
         runBlocking {
             // Act
-            val response = executePlayLyricist(lyricist = " ")
+            val response = executePlaySongwriter(songwriter = " ")
 
             // Assert
             assertTrue((response as ExecuteAppFunctionResponse.Error).error is AppFunctionInvalidArgumentException)
@@ -440,11 +411,8 @@ class MusicAppFunctionServiceTest {
 
     private suspend fun executePlayArtist(artist: String): ExecuteAppFunctionResponse = executeAppFunction("playArtist", "artist" to artist)
 
-    private suspend fun executePlayComposer(composer: String): ExecuteAppFunctionResponse =
-        executeAppFunction("playComposer", "composer" to composer)
-
-    private suspend fun executePlayLyricist(lyricist: String): ExecuteAppFunctionResponse =
-        executeAppFunction("playLyricist", "lyricist" to lyricist)
+    private suspend fun executePlaySongwriter(songwriter: String): ExecuteAppFunctionResponse =
+        executeAppFunction("playSongwriter", "songwriter" to songwriter)
 
     private suspend fun executeAppFunction(
         name: String,

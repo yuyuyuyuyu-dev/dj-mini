@@ -11,10 +11,9 @@ data class Song(
     val composer: String?,
     val lyricist: String?,
 ) {
-    fun namesCreditedAs(role: Credit.Role): String? =
+    fun namesCreditedAs(role: Credit.Role): List<String> =
         when (role) {
-            Credit.Role.ARTIST -> artist
-            Credit.Role.COMPOSER -> composer
-            Credit.Role.LYRICIST -> lyricist
+            Credit.Role.ARTIST -> listOfNotNull(artist)
+            Credit.Role.SONGWRITER -> listOfNotNull(composer, lyricist)
         }
 }

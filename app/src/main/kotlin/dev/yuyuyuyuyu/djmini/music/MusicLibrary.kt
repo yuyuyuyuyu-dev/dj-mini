@@ -70,11 +70,12 @@ class MusicLibrary(
     fun songsCredited(credit: Credit): List<Song> {
         val wholeName =
             Regex("(?<!$NAME_CHARACTER)${Regex.escape(credit.name)}(?!$NAME_CHARACTER)", setOf(RegexOption.IGNORE_CASE))
+        val columns = credit.role.columns
         return querySongs(
-            "$IS_MUSIC AND ${credit.role.column} $LIKE",
-            arrayOf("%${credit.name.escapeForLike()}%"),
+            "$IS_MUSIC AND (${columns.joinToString(" OR ") { "$it $LIKE" }})",
+            Array(columns.size) { "%${credit.name.escapeForLike()}%" },
             "${Media.TITLE} COLLATE NOCASE ASC",
-        ).filter { song -> song.namesCreditedAs(credit.role)?.let { wholeName.containsMatchIn(it) } == true }
+        ).filter { song -> song.namesCreditedAs(credit.role).any { wholeName.containsMatchIn(it) } }
     }
 
     fun findSong(id: Long): Song? = querySongs("$IS_MUSIC AND ${Media._ID} = ?", arrayOf(id.toString()), null).firstOrNull()

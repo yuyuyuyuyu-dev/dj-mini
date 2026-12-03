@@ -67,6 +67,9 @@ class MusicLibrary(
         )
     }
 
+    fun songsBy(artist: String): List<Song> =
+        querySongs("$IS_MUSIC AND ${Media.ARTIST} $LIKE", arrayOf("%${artist.escapeForLike()}%"), "${Media.TITLE} COLLATE NOCASE ASC")
+
     fun findSong(id: Long): Song? = querySongs("$IS_MUSIC AND ${Media._ID} = ?", arrayOf(id.toString()), null).firstOrNull()
 
     fun songFiles(): List<SongFile> =

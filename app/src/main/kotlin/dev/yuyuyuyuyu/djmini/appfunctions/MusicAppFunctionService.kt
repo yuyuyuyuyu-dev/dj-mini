@@ -28,7 +28,7 @@ abstract class BaseMusicAppFunctionService : AppFunctionService() {
      * Matching is case-insensitive and accepts partial text. When several songs match, the song whose title is exactly the
      * given title is played; otherwise the first match in title order is played.
      *
-     * To play a whole album, use playAlbum instead.
+     * To play a whole album, use playAlbum instead. To play only songs by one artist, use playArtist instead.
      *
      * @param title Text in the title of the song to play, such as "Clair de Lune". Null to match any title.
      * @param artist Text in the name of the artist of the song to play, such as "Debussy". Null to match any artist.
@@ -44,6 +44,25 @@ abstract class BaseMusicAppFunctionService : AppFunctionService() {
         val song = findSong(title?.trim()?.ifEmpty { null }, artist?.trim()?.ifEmpty { null }, album?.trim()?.ifEmpty { null })
         MusicPlayer(this).playAndContinueWithSimilarSongs(song)
         return song.toPlayedSong()
+    }
+
+    /**
+     * Plays only songs by one artist saved on this device. The first song is picked at random from the songs by the artist,
+     * and each next song at random from the three songs by the artist that sound most like the song before, without playing
+     * any song twice. Playback stops after every song by the artist has played.
+     *
+     * Matching is case-insensitive and accepts partial text, so songs whose artist names the given artist among others, such
+     * as songs featuring the artist, are played too.
+     *
+     * @param artist Text in the name of the artist whose songs to play, such as "The Beatles".
+     * @return The song that started playing first.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun playArtist(artist: String): PlayedSong {
+        val trimmedArtist = artist.trim()
+        val firstSong = findSongsBy(trimmedArtist).random()
+        MusicPlayer(this).playAndContinueWithSimilarSongsBy(artist = trimmedArtist, firstSong = firstSong)
+        return firstSong.toPlayedSong()
     }
 
     /**
@@ -74,6 +93,13 @@ abstract class BaseMusicAppFunctionService : AppFunctionService() {
         requireMusicAccess()
         return withContext(Dispatchers.IO) { MusicLibrary(this@BaseMusicAppFunctionService).findAlbum(title, artist) }
             ?: throw AppFunctionElementNotFoundException("No album on this device matches the given title and artist.")
+    }
+
+    private suspend fun findSongsBy(artist: String): List<Song> {
+        if (artist.isEmpty()) throw AppFunctionInvalidArgumentException("Give the name of the artist.")
+        requireMusicAccess()
+        return withContext(Dispatchers.IO) { MusicLibrary(this@BaseMusicAppFunctionService).songsBy(artist) }
+            .ifEmpty { throw AppFunctionElementNotFoundException("No song on this device is by the given artist.") }
     }
 
     private suspend fun findSong(

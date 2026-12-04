@@ -5,4 +5,10 @@
     <string name="music_access_granted">Ask Gemini to play a song, an album, or songs by an artist or a songwriter on DJ Mini.</string>
     <string name="gemini_availability_checking">Checking whether Gemini can use DJ Mini…</string>
     <string name="gemini_availability_unavailable">Gemini can\'t use DJ Mini on this device. DJ Mini plays music through AppFunctions, and this device doesn\'t support them.</string>
+    <string name="excluded_title_patterns_title">Skip songs by title</string>
+    <string name="excluded_title_patterns_description">When DJ Mini picks songs at random, it skips songs whose titles contain any of this text, such as \"TV Size\". A song you ask for by title and the songs of an album still play.</string>
+    <string name="excluded_title_pattern_label">Text in a title</string>
+    <string name="excluded_title_pattern_add">Add</string>
+    <string name="excluded_title_pattern_remove">Remove</string>
+    <string name="excluded_title_pattern_remove_description">Stop skipping songs whose titles contain %1$s</string>
 </resources>

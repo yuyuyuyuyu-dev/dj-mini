@@ -11,10 +11,12 @@ import androidx.appfunctions.AppFunctionService
 import androidx.appfunctions.AppFunctionServiceEntryPoint
 import dev.yuyuyuyuyu.djmini.music.Album
 import dev.yuyuyuyuyu.djmini.music.Credit
+import dev.yuyuyuyuyu.djmini.music.ExcludedTitlePatterns
 import dev.yuyuyuyuyu.djmini.music.MusicLibrary
 import dev.yuyuyuyuyu.djmini.music.MusicPlayer
 import dev.yuyuyuyuyu.djmini.music.Song
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 @AppFunctionServiceEntryPoint(
@@ -25,6 +27,9 @@ abstract class BaseMusicAppFunctionService : AppFunctionService() {
     /**
      * Plays one song from the music files saved on this device, and then keeps playing songs on this device, each picked at
      * random from the three that sound most like the song before, without playing any song twice.
+     *
+     * Songs whose titles contain any text the user set in DJ Mini to skip, such as "TV Size", are never picked as next songs.
+     * The song asked for still plays first even when its title contains such text.
      *
      * Matching is case-insensitive and accepts partial text. When several songs match, the song whose title is exactly the
      * given title is played; otherwise the first match in title order is played.
@@ -53,6 +58,8 @@ abstract class BaseMusicAppFunctionService : AppFunctionService() {
      * and each next song at random from the three songs by the artist that sound most like the song before, without playing
      * any song twice. Playback stops after every song by the artist has played.
      *
+     * Songs whose titles contain any text the user set in DJ Mini to skip, such as "TV Size", are not played.
+     *
      * Matching is case-insensitive. A song is played when its artist contains the given name as a whole: the name starts and
      * ends at the start or end of the artist, a space, or a punctuation mark. So songs that credit the given artist among
      * others, such as "Artist A, Artist B", are played, but songs by "Artist AB" are not played for "Artist A".
@@ -68,6 +75,8 @@ abstract class BaseMusicAppFunctionService : AppFunctionService() {
      * or as both. The first song is picked at random from the songs by the songwriter, and each next song at random from the
      * three songs by the songwriter that sound most like the song before, without playing any song twice. Playback stops after
      * every song by the songwriter has played.
+     *
+     * Songs whose titles contain any text the user set in DJ Mini to skip, such as "TV Size", are not played.
      *
      * Only the composer and the lyricist of each song are matched, not its artist. To play songs that one artist performs,
      * use playArtist instead.
@@ -115,7 +124,7 @@ abstract class BaseMusicAppFunctionService : AppFunctionService() {
     }
 
     private suspend fun playSongsCredited(credit: Credit): PlayedSong {
-        val firstSong = findSongsCredited(credit).random()
+        val firstSong = withoutExcludedTitles(songs = findSongsCredited(credit), role = credit.role).random()
         MusicPlayer(this).playAndContinueWithSimilarSongsCredited(credit = credit, firstSong = firstSong)
         return firstSong.toPlayedSong()
     }
@@ -126,6 +135,18 @@ abstract class BaseMusicAppFunctionService : AppFunctionService() {
         requireMusicAccess()
         return withContext(Dispatchers.IO) { MusicLibrary(this@BaseMusicAppFunctionService).songsCredited(credit) }
             .ifEmpty { throw AppFunctionElementNotFoundException("No song on this device is by the given $role.") }
+    }
+
+    private suspend fun withoutExcludedTitles(
+        songs: List<Song>,
+        role: Credit.Role,
+    ): List<Song> {
+        val excludedTitlePatterns = ExcludedTitlePatterns(this).all.first()
+        return songs.filterNot { it.titleContainsAnyOf(excludedTitlePatterns) }.ifEmpty {
+            throw AppFunctionElementNotFoundException(
+                "Every song on this device by the given ${role.name.lowercase()} has a title that the user set DJ Mini to skip.",
+            )
+        }
     }
 
     private suspend fun findSong(

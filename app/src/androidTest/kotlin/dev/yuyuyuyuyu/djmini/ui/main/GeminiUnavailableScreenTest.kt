@@ -25,6 +25,8 @@ class GeminiUnavailableScreenTest {
                 excludedTitlePatterns = emptyList(),
                 onAddExcludedTitlePattern = {},
                 onRemoveExcludedTitlePattern = {},
+                support = SupportUiState(offers = TipOffers.Loading, lastResult = null),
+                onTip = {},
             )
         }
 

@@ -1,5 +1,6 @@
 package dev.yuyuyuyuyu.djmini.ui.main
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +31,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.yuyuyuyuyu.djmini.R
 import dev.yuyuyuyuyu.djmini.data.DefaultDataRepository
 import dev.yuyuyuyuyu.djmini.music.ExcludedTitlePatterns
+import dev.yuyuyuyuyu.djmini.support.PlayTipShop
+import dev.yuyuyuyuyu.djmini.support.Tip
+import dev.yuyuyuyuyu.djmini.support.TipOffer
 import dev.yuyuyuyuyu.mycomposables.MyMaterialDynamicTheme
 
 @Composable
@@ -38,6 +42,7 @@ fun MainScreen(
     viewModel: MainScreenViewModel = viewModel { MainScreenViewModel(DefaultDataRepository()) },
     excludedTitlePatternsViewModel: ExcludedTitlePatternsViewModel =
         viewModel { ExcludedTitlePatternsViewModel(ExcludedTitlePatterns(checkNotNull(this[APPLICATION_KEY]))) },
+    supportViewModel: SupportViewModel = viewModel { SupportViewModel(PlayTipShop(checkNotNull(this[APPLICATION_KEY]))) },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     when (val state = uiState) {
@@ -54,6 +59,8 @@ fun MainScreen(
             val geminiAvailability = rememberGeminiAvailability()
             val musicAccess = rememberMusicAccess()
             val excludedTitlePatterns by excludedTitlePatternsViewModel.patterns.collectAsStateWithLifecycle()
+            val support by supportViewModel.uiState.collectAsStateWithLifecycle()
+            val activity = LocalActivity.current
             MainScreen(
                 data = state.data,
                 geminiAvailability = geminiAvailability,
@@ -62,6 +69,8 @@ fun MainScreen(
                 excludedTitlePatterns = excludedTitlePatterns,
                 onAddExcludedTitlePattern = excludedTitlePatternsViewModel::add,
                 onRemoveExcludedTitlePattern = excludedTitlePatternsViewModel::remove,
+                support = support,
+                onTip = { tip -> activity?.let { supportViewModel.tip(activity = it, tip = tip) } },
                 modifier = modifier,
             )
         }
@@ -82,6 +91,8 @@ internal fun MainScreen(
     excludedTitlePatterns: List<String>,
     onAddExcludedTitlePattern: (String) -> Unit,
     onRemoveExcludedTitlePattern: (String) -> Unit,
+    support: SupportUiState,
+    onTip: (Tip) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -136,6 +147,11 @@ internal fun MainScreen(
                     )
                 }
             }
+            SupportSection(
+                support = support,
+                onTip = onTip,
+                modifier = Modifier.padding(24.dp, 24.dp),
+            )
         }
     }
 }
@@ -188,6 +204,19 @@ fun MainScreenPreview() {
             excludedTitlePatterns = listOf("TV Size"),
             onAddExcludedTitlePattern = {},
             onRemoveExcludedTitlePattern = {},
+            support =
+                SupportUiState(
+                    offers =
+                        TipOffers.Available(
+                            listOf(
+                                TipOffer(tip = Tip.Small, formattedPrice = "$0.99"),
+                                TipOffer(tip = Tip.Medium, formattedPrice = "$2.99"),
+                                TipOffer(tip = Tip.Large, formattedPrice = "$9.99"),
+                            ),
+                        ),
+                    lastResult = null,
+                ),
+            onTip = {},
         )
     }
 }

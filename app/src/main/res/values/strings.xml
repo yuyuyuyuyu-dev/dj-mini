@@ -11,4 +11,10 @@
     <string name="excluded_title_pattern_add">Add</string>
     <string name="excluded_title_pattern_remove">Remove</string>
     <string name="excluded_title_pattern_remove_description">Stop skipping songs whose titles contain %1$s</string>
+    <string name="support_title">Support DJ Mini</string>
+    <string name="support_description">If you enjoy DJ Mini, you can leave a tip through Google Play. A tip doesn\'t unlock anything. It helps DJ Mini keep going.</string>
+    <string name="support_tip">Tip %1$s</string>
+    <string name="support_unavailable">Tips can\'t be left through Google Play right now.</string>
+    <string name="support_pending">Your tip will go through once the payment is complete.</string>
+    <string name="support_thanks">Thank you for your tip!</string>
 </resources>

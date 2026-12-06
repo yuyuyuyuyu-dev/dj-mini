@@ -20,6 +20,17 @@ room {
     schemaDirectory("$projectDir/schemas")
 }
 
+val releaseVersionName: String? = System.getenv("VERSION_NAME")
+val releaseKeystoreFile: String? = System.getenv("KEYSTORE_FILE")
+
+fun versionNameToCode(name: String): Int {
+    val parts = name.split(".")
+    require(parts.size == 3) { "VERSION_NAME must be MAJOR.MINOR.PATCH, but was: $name" }
+    val (major, minor, patch) = parts.map(String::toInt)
+    require(minor in 0..999 && patch in 0..999) { "minor/patch must be 0..999, but was: $name" }
+    return major * 1_000_000 + minor * 1_000 + patch
+}
+
 android {
     namespace = "dev.yuyuyuyuyu.djmini"
     compileSdk {
@@ -32,14 +43,26 @@ android {
         applicationId = "dev.yuyuyuyuyu.djmini"
         minSdk = 36
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.0.0-snapshot"
+        versionCode = releaseVersionName?.let(::versionNameToCode) ?: 1
+        versionName = releaseVersionName ?: "0.0.0-snapshot"
+    }
+
+    signingConfigs {
+        if (releaseKeystoreFile != null) {
+            create("release") {
+                storeFile = file(releaseKeystoreFile)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEYSTORE_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("release")
         }
     }
     compileOptions {

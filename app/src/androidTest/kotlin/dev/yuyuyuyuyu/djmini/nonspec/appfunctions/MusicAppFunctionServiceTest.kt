@@ -1,4 +1,4 @@
-package dev.yuyuyuyuyu.djmini.appfunctions
+package dev.yuyuyuyuyu.djmini.nonspec.appfunctions
 
 import android.Manifest
 import android.content.ComponentName
@@ -19,6 +19,8 @@ import androidx.media3.session.SessionToken
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
+import dev.yuyuyuyuyu.djmini.appfunctions.PlayedAlbum
+import dev.yuyuyuyuyu.djmini.appfunctions.PlayedSong
 import dev.yuyuyuyuyu.djmini.playback.PlaybackService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -28,7 +30,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -56,119 +57,6 @@ class MusicAppFunctionServiceTest {
         runBlocking {
             withMediaController { it.stop() }
             insertedSongs.forEach { context.contentResolver.delete(it, null, null) }
-        }
-
-    @Test
-    fun shouldPlayTheSongWhoseTitleMatches() =
-        runBlocking {
-            // Arrange
-            val title = "DJ Mini Test Song ${UUID.randomUUID()}"
-            insertSong(title)
-
-            // Act
-            val response = executePlaySong(title = title.lowercase())
-
-            // Assert
-            val playedSong =
-                (response as ExecuteAppFunctionResponse.Success)
-                    .returnValue
-                    .getAppFunctionData(ExecuteAppFunctionResponse.Success.PROPERTY_RETURN_VALUE)!!
-                    .deserialize(PlayedSong::class.java)
-            assertEquals(title, playedSong.title)
-            withMediaController { controller ->
-                withTimeout(10.seconds) {
-                    while (!controller.isPlaying) delay(100)
-                }
-                assertEquals(title, controller.mediaMetadata.title.toString())
-            }
-        }
-
-    @Test
-    fun shouldPlayOneOfTheThreeSongsThatSoundMostLikeTheFirstSongNext() =
-        runBlocking {
-            // Arrange
-            val id = UUID.randomUUID()
-            val first = "DJ Mini Test Tone $id"
-            insertSong("DJ Mini Test Noise $id", noiseWav())
-            insertSong(first, toneWav(frequency = 440.0))
-            val similar = insertSimilarTones(id)
-
-            // Act
-            executePlaySong(title = first)
-
-            // Assert
-            assertTrue(nextSongTitle() in similar)
-        }
-
-    @Test
-    fun shouldNotAlwaysPlayTheSameSongNext() =
-        runBlocking {
-            // Arrange
-            val id = UUID.randomUUID()
-            val first = "DJ Mini Test Tone $id"
-            insertSong(first, toneWav(frequency = 440.0))
-            insertSimilarTones(id)
-
-            // Act
-            val nextTitles =
-                List(10) {
-                    executePlaySong(title = first)
-                    nextSongTitle().also { withMediaController { controller -> controller.stop() } }
-                }
-
-            // Assert
-            assertTrue(nextTitles.toSet().size > 1)
-        }
-
-    @Test
-    fun shouldNotPlayASongThatAlreadyPlayed() =
-        runBlocking {
-            // Arrange
-            val id = UUID.randomUUID()
-            val first = "DJ Mini Test Low Tone $id"
-            insertSong("DJ Mini Test Noise $id", noiseWav())
-            insertSong(first, toneWav(frequency = 440.0))
-            insertSong("DJ Mini Test High Tone $id", toneWav(frequency = 660.0))
-            executePlaySong(title = first)
-            withMediaController { awaitMediaItemCount(it, 2) }
-
-            // Act
-            withMediaController { it.seekToNextMediaItem() }
-
-            // Assert
-            withMediaController { controller ->
-                awaitMediaItemCount(controller, 3)
-                assertNotEquals(
-                    first,
-                    controller
-                        .getMediaItemAt(2)
-                        .mediaMetadata.title
-                        .toString(),
-                )
-            }
-        }
-
-    @Test
-    fun shouldFailWhenNoSongMatches() =
-        runBlocking {
-            // Arrange
-            val title = "DJ Mini Missing Song ${UUID.randomUUID()}"
-
-            // Act
-            val response = executePlaySong(title = title)
-
-            // Assert
-            assertTrue((response as ExecuteAppFunctionResponse.Error).error is AppFunctionElementNotFoundException)
-        }
-
-    @Test
-    fun shouldFailWhenNoTitleArtistOrAlbumIsGiven() =
-        runBlocking {
-            // Act
-            val response = executePlaySong(title = " ")
-
-            // Assert
-            assertTrue((response as ExecuteAppFunctionResponse.Error).error is AppFunctionInvalidArgumentException)
         }
 
     @Test
@@ -405,8 +293,6 @@ class MusicAppFunctionServiceTest {
             assertTrue((response as ExecuteAppFunctionResponse.Error).error is AppFunctionInvalidArgumentException)
         }
 
-    private suspend fun executePlaySong(title: String): ExecuteAppFunctionResponse = executeAppFunction("playSong", "title" to title)
-
     private suspend fun executePlayAlbum(album: String): ExecuteAppFunctionResponse = executeAppFunction("playAlbum", "album" to album)
 
     private suspend fun executePlayArtist(artist: String): ExecuteAppFunctionResponse = executeAppFunction("playArtist", "artist" to artist)
@@ -430,20 +316,6 @@ class MusicAppFunctionServiceTest {
                 .build()
         return manager.executeAppFunction(ExecuteAppFunctionRequest(context.packageName, metadata.id, parameters))
     }
-
-    private fun insertSimilarTones(id: UUID): List<String> =
-        listOf(445.0, 450.0, 455.0).map { frequency ->
-            "DJ Mini Test Tone $frequency Hz $id".also { insertSong(it, toneWav(frequency)) }
-        }
-
-    private suspend fun nextSongTitle(): String =
-        withMediaController { controller ->
-            awaitMediaItemCount(controller, 2)
-            controller
-                .getMediaItemAt(1)
-                .mediaMetadata.title
-                .toString()
-        }
 
     private suspend fun assertEverySongPlayedOnceAndThenStopped(
         response: ExecuteAppFunctionResponse,
@@ -558,8 +430,6 @@ class MusicAppFunctionServiceTest {
     }
 
     private fun toneWav(frequency: Double): ByteArray = wav16Bit(tone(frequency))
-
-    private fun noiseWav(): ByteArray = wav16Bit(noise(seed = 0))
 
     private fun tone(frequency: Double): FloatArray =
         FloatArray(FLAC_BLOCK_SIZE * SOUND_BLOCKS) { (sin(2 * PI * frequency * it / SAMPLE_RATE) * 0.5).toFloat() }

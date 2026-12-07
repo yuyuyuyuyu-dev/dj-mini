@@ -1,6 +1,8 @@
-package dev.yuyuyuyuyu.djmini.ui.main
+package dev.yuyuyuyuyu.djmini.nonspec.ui.main
 
 import dev.yuyuyuyuyu.djmini.data.DataRepository
+import dev.yuyuyuyuyu.djmini.ui.main.MainScreenUiState
+import dev.yuyuyuyuyu.djmini.ui.main.MainScreenViewModel
 import junit.framework.TestCase.assertEquals
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first

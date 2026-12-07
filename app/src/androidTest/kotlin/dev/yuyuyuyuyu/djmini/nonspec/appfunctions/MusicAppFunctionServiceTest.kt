@@ -13,6 +13,7 @@ import androidx.appfunctions.AppFunctionManager
 import androidx.appfunctions.AppFunctionSearchSpec
 import androidx.appfunctions.ExecuteAppFunctionRequest
 import androidx.appfunctions.ExecuteAppFunctionResponse
+import androidx.appfunctions.metadata.AppFunctionMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -305,10 +306,7 @@ class MusicAppFunctionServiceTest {
         parameter: Pair<String, String>,
     ): ExecuteAppFunctionResponse {
         val manager = AppFunctionManager.getInstance(context)!!
-        val metadata =
-            manager
-                .searchAppFunctions(AppFunctionSearchSpec(packageNames = setOf(context.packageName)))
-                .single { it.id.endsWith("#$name") }
+        val metadata = awaitRegistered(manager = manager, name = name)
         val parameters =
             AppFunctionData
                 .Builder(metadata.parameters, metadata.components)
@@ -316,6 +314,27 @@ class MusicAppFunctionServiceTest {
                 .build()
         return manager.executeAppFunction(ExecuteAppFunctionRequest(context.packageName, metadata.id, parameters))
     }
+
+    private suspend fun awaitRegistered(
+        manager: AppFunctionManager,
+        name: String,
+    ): AppFunctionMetadata =
+        withTimeout(1.minutes) {
+            var function = find(manager = manager, name = name)
+            while (function == null) {
+                delay(1.seconds)
+                function = find(manager = manager, name = name)
+            }
+            function
+        }
+
+    private suspend fun find(
+        manager: AppFunctionManager,
+        name: String,
+    ): AppFunctionMetadata? =
+        manager
+            .searchAppFunctions(AppFunctionSearchSpec(packageNames = setOf(context.packageName)))
+            .singleOrNull { it.id.endsWith("#$name") }
 
     private suspend fun assertEverySongPlayedOnceAndThenStopped(
         response: ExecuteAppFunctionResponse,

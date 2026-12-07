@@ -11,6 +11,7 @@ import androidx.appfunctions.AppFunctionManager
 import androidx.appfunctions.AppFunctionSearchSpec
 import androidx.appfunctions.ExecuteAppFunctionRequest
 import androidx.appfunctions.ExecuteAppFunctionResponse
+import androidx.appfunctions.metadata.AppFunctionMetadata
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -32,6 +33,7 @@ import org.junit.runner.RunWith
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.UUID
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 @RunWith(AndroidJUnit4::class)
@@ -76,10 +78,7 @@ class PlaySongTest {
 
     private suspend fun executePlaySong(title: String): ExecuteAppFunctionResponse {
         val manager = AppFunctionManager.getInstance(context)!!
-        val metadata =
-            manager
-                .searchAppFunctions(AppFunctionSearchSpec(packageNames = setOf(context.packageName)))
-                .single { it.id.endsWith("#playSong") }
+        val metadata = awaitPlaySongRegistered(manager)
         val parameters =
             AppFunctionData
                 .Builder(metadata.parameters, metadata.components)
@@ -87,6 +86,21 @@ class PlaySongTest {
                 .build()
         return manager.executeAppFunction(ExecuteAppFunctionRequest(context.packageName, metadata.id, parameters))
     }
+
+    private suspend fun awaitPlaySongRegistered(manager: AppFunctionManager): AppFunctionMetadata =
+        withTimeout(1.minutes) {
+            var playSong = findPlaySong(manager)
+            while (playSong == null) {
+                delay(1.seconds)
+                playSong = findPlaySong(manager)
+            }
+            playSong
+        }
+
+    private suspend fun findPlaySong(manager: AppFunctionManager): AppFunctionMetadata? =
+        manager
+            .searchAppFunctions(AppFunctionSearchSpec(packageNames = setOf(context.packageName)))
+            .singleOrNull { it.id.endsWith("#playSong") }
 
     private fun insertSong(title: String) {
         val resolver = context.contentResolver

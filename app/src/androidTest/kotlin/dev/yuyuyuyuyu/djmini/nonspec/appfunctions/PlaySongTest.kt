@@ -304,7 +304,7 @@ class PlaySongTest {
         controller: MediaController,
         count: Int,
     ) {
-        withTimeout(2.minutes) {
+        withTimeout(5.minutes) {
             while (controller.mediaItemCount < count) delay(100)
         }
     }

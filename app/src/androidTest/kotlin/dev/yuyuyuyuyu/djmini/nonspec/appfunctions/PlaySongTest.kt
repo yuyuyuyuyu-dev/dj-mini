@@ -210,7 +210,8 @@ class PlaySongTest {
                     first,
                     controller
                         .getMediaItemAt(2)
-                        .mediaMetadata.title
+                        .mediaMetadata
+                        .title
                         .toString(),
                 )
             }
@@ -296,7 +297,8 @@ class PlaySongTest {
             awaitMediaItemCount(controller, 2)
             controller
                 .getMediaItemAt(1)
-                .mediaMetadata.title
+                .mediaMetadata
+                .title
                 .toString()
         }
 
@@ -373,7 +375,8 @@ class PlaySongTest {
                 repeat(frames) {
                     write(flacFrame(number = it, samples = samples.copyOfRange(it * FLAC_BLOCK_SIZE, (it + 1) * FLAC_BLOCK_SIZE)))
                 }
-            }.toByteArray()
+            }
+            .toByteArray()
     }
 
     private fun flacMetadataBlockHeader(

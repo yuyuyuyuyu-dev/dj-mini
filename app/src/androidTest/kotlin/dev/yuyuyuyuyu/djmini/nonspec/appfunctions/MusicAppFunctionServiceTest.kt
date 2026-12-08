@@ -88,7 +88,8 @@ class MusicAppFunctionServiceTest {
                     List(controller.mediaItemCount) {
                         controller
                             .getMediaItemAt(it)
-                            .mediaMetadata.title
+                            .mediaMetadata
+                            .title
                             .toString()
                     },
                 )
@@ -193,7 +194,8 @@ class MusicAppFunctionServiceTest {
                             List(2) {
                                 controller
                                     .getMediaItemAt(it)
-                                    .mediaMetadata.title
+                                    .mediaMetadata
+                                    .title
                                     .toString()
                             }
                         controller.stop()
@@ -358,7 +360,8 @@ class MusicAppFunctionServiceTest {
                 List(controller.mediaItemCount) {
                     controller
                         .getMediaItemAt(it)
-                        .mediaMetadata.title
+                        .mediaMetadata
+                        .title
                         .toString()
                 }.sorted(),
             )
@@ -445,7 +448,8 @@ class MusicAppFunctionServiceTest {
             .apply {
                 write(header)
                 write(samples)
-            }.toByteArray()
+            }
+            .toByteArray()
     }
 
     private fun toneWav(frequency: Double): ByteArray = wav16Bit(tone(frequency))
@@ -519,7 +523,8 @@ class MusicAppFunctionServiceTest {
                 repeat(frames) {
                     write(flacFrame(number = it, samples = samples.copyOfRange(it * FLAC_BLOCK_SIZE, (it + 1) * FLAC_BLOCK_SIZE)))
                 }
-            }.toByteArray()
+            }
+            .toByteArray()
     }
 
     private fun flacMetadataBlockHeader(

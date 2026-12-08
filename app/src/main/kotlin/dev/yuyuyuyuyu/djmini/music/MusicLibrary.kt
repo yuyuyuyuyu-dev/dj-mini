@@ -50,7 +50,8 @@ class MusicLibrary(
                     selection,
                     selectionArgs,
                     "${Media.ALBUM} COLLATE NOCASE ASC",
-                )?.use { it.toAlbumRows() }
+                )
+                ?.use { it.toAlbumRows() }
                 .orEmpty()
         val album = albums.firstOrNull { it.title.equals(title, ignoreCase = true) } ?: albums.firstOrNull() ?: return null
 
@@ -98,7 +99,8 @@ class MusicLibrary(
                 selection,
                 selectionArgs,
                 sortOrder,
-            )?.use { it.toSongs() }
+            )
+            ?.use { it.toSongs() }
             .orEmpty()
 
     private fun Cursor.toSongs(): List<Song> {

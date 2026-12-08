@@ -10,6 +10,11 @@ plugins {
 
 detekt {
     buildUponDefaultConfig = true
+    config.from(
+        resources.text.fromUri("https://raw.githubusercontent.com/yuyuyuyuyu-dev/repo-config/main/detekt.yml").asFile(),
+        rootProject.files("config/detekt/detekt.yml"),
+    )
+    source.from("src/androidTest/kotlin")
 }
 
 ktlint {

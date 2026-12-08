@@ -23,8 +23,10 @@ fun Song.toMediaItemContinuedBySimilarSongs(credit: Credit? = null): MediaItem =
                         putString(SIMILAR_SONGS_CREDIT_ROLE, credit?.role?.name)
                         putString(SIMILAR_SONGS_CREDIT_NAME, credit?.name)
                     },
-                ).build(),
-        ).build()
+                )
+                .build(),
+        )
+        .build()
 
 private fun Song.mediaItemBuilder(): MediaItem.Builder =
     MediaItem

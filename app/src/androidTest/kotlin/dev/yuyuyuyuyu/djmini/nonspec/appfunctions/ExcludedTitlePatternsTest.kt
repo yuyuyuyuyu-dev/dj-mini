@@ -102,7 +102,8 @@ class ExcludedTitlePatternsTest {
                     awaitMediaItemCount(controller, 2)
                     controller
                         .getMediaItemAt(1)
-                        .mediaMetadata.title
+                        .mediaMetadata
+                        .title
                         .toString()
                 }
             assertTrue(nextTitle in unexcluded)
@@ -151,7 +152,8 @@ class ExcludedTitlePatternsTest {
                     List(controller.mediaItemCount) {
                         controller
                             .getMediaItemAt(it)
-                            .mediaMetadata.title
+                            .mediaMetadata
+                            .title
                             .toString()
                     }.sorted(),
                 )
@@ -321,7 +323,8 @@ class ExcludedTitlePatternsTest {
                 repeat(frames) {
                     write(flacFrame(number = it, samples = samples.copyOfRange(it * FLAC_BLOCK_SIZE, (it + 1) * FLAC_BLOCK_SIZE)))
                 }
-            }.toByteArray()
+            }
+            .toByteArray()
     }
 
     private fun flacMetadataBlockHeader(

@@ -98,13 +98,8 @@ kotlin {
     jvmToolchain(17)
 }
 
-val awaitPlayServicesUpdate =
-    tasks.register<AwaitPlayServicesUpdate>("awaitPlayServicesUpdate") {
-        adb = androidComponents.sdkComponents.adb
-    }
-
-tasks.named { it.startsWith("connected") }.configureEach {
-    mustRunAfter(awaitPlayServicesUpdate)
+tasks.register<AwaitPlayServicesUpdate>("awaitPlayServicesUpdate") {
+    adb = androidComponents.sdkComponents.adb
 }
 
 dependencies {

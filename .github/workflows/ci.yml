@@ -138,7 +138,9 @@ jobs:
           target: google_apis_playstore
           arch: x86_64
           disable-animations: true
-          script: ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.package=dev.yuyuyuyuyu.djmini.spec
+          script: |
+            adb logcat -G 16M
+            ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.package=dev.yuyuyuyuyu.djmini.spec; status=$?; mkdir -p app/build/reports/androidTests/connected; adb logcat -d -b all > app/build/reports/androidTests/connected/logcat.txt; exit $status
 
       - name: Upload the test report
         if: ${{ !cancelled() }}
@@ -179,7 +181,9 @@ jobs:
           target: google_apis_playstore
           arch: x86_64
           disable-animations: true
-          script: ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.package=dev.yuyuyuyuyu.djmini.nonspec
+          script: |
+            adb logcat -G 16M
+            ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.package=dev.yuyuyuyuyu.djmini.nonspec; status=$?; mkdir -p app/build/reports/androidTests/connected; adb logcat -d -b all > app/build/reports/androidTests/connected/logcat.txt; exit $status
 
       - name: Upload the test report
         if: ${{ !cancelled() }}

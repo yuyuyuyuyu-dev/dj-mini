@@ -1,3 +1,9 @@
+import java.io.ByteArrayOutputStream
+import javax.inject.Inject
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.androidx.room)
@@ -92,6 +98,15 @@ kotlin {
     jvmToolchain(17)
 }
 
+val awaitPlayServicesUpdate =
+    tasks.register<AwaitPlayServicesUpdate>("awaitPlayServicesUpdate") {
+        adb = androidComponents.sdkComponents.adb
+    }
+
+tasks.named { it.startsWith("connected") }.configureEach {
+    mustRunAfter(awaitPlayServicesUpdate)
+}
+
 dependencies {
     val composeBom = platform(libs.androidx.compose.bom)
     implementation(composeBom)
@@ -144,4 +159,43 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)
 
     implementation(libs.google.play.billing.ktx)
+}
+
+abstract class AwaitPlayServicesUpdate : DefaultTask() {
+    @get:Internal
+    abstract val adb: RegularFileProperty
+
+    @get:Inject
+    abstract val execOperations: ExecOperations
+
+    @TaskAction
+    fun await() {
+        val versionAtBoot = playServicesVersion()
+        val deadline = TimeSource.Monotonic.markNow() + 10.minutes
+        while (playServicesVersion() == versionAtBoot) {
+            if (deadline.hasPassedNow()) {
+                logger.warn(
+                    "::warning::The Play Store did not update Google Play services within 10 minutes, " +
+                        "so an update may still kill the app during the tests.",
+                )
+                return
+            }
+            Thread.sleep(10.seconds.inWholeMilliseconds)
+        }
+        logger.lifecycle("The Play Store updated Google Play services: $versionAtBoot -> ${playServicesVersion()}")
+        Thread.sleep(30.seconds.inWholeMilliseconds)
+    }
+
+    private fun playServicesVersion(): String {
+        val output = ByteArrayOutputStream()
+        execOperations.exec {
+            commandLine(adb.get().asFile, "shell", "pm", "list", "packages", "--show-versioncode", "com.google.android.gms")
+            standardOutput = output
+        }
+        return output
+            .toString()
+            .lines()
+            .single { it.startsWith("package:com.google.android.gms ") }
+            .trim()
+    }
 }

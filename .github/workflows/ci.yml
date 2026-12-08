@@ -140,8 +140,7 @@ jobs:
           disable-animations: true
           script: |
             adb logcat -G 16M
-            .github/scripts/await-play-services-update.sh
-            ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.package=dev.yuyuyuyuyu.djmini.spec; status=$?; mkdir -p app/build/reports/androidTests/connected; adb logcat -d -b all > app/build/reports/androidTests/connected/logcat.txt; exit $status
+            ./gradlew awaitPlayServicesUpdate connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.package=dev.yuyuyuyuyu.djmini.spec; status=$?; mkdir -p app/build/reports/androidTests/connected; adb logcat -d -b all > app/build/reports/androidTests/connected/logcat.txt; exit $status
 
       - name: Upload the test report
         if: ${{ !cancelled() }}
@@ -184,8 +183,7 @@ jobs:
           disable-animations: true
           script: |
             adb logcat -G 16M
-            .github/scripts/await-play-services-update.sh
-            ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.package=dev.yuyuyuyuyu.djmini.nonspec; status=$?; mkdir -p app/build/reports/androidTests/connected; adb logcat -d -b all > app/build/reports/androidTests/connected/logcat.txt; exit $status
+            ./gradlew awaitPlayServicesUpdate connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.package=dev.yuyuyuyuyu.djmini.nonspec; status=$?; mkdir -p app/build/reports/androidTests/connected; adb logcat -d -b all > app/build/reports/androidTests/connected/logcat.txt; exit $status
 
       - name: Upload the test report
         if: ${{ !cancelled() }}

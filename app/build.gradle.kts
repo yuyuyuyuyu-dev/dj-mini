@@ -166,19 +166,15 @@ abstract class AwaitPlayServicesUpdate : DefaultTask() {
     @TaskAction
     fun await() {
         val versionAtBoot = playServicesVersion()
-        val deadline = TimeSource.Monotonic.markNow() + 10.minutes
+        val deadline = TimeSource.Monotonic.markNow() + 30.minutes
         while (playServicesVersion() == versionAtBoot) {
             if (deadline.hasPassedNow()) {
-                logger.warn(
-                    "::warning::The Play Store did not update Google Play services within 10 minutes, " +
-                        "so an update may still kill the app during the tests.",
-                )
-                return
+                throw GradleException("The Play Store did not update Google Play services within 30 minutes.")
             }
             Thread.sleep(10.seconds.inWholeMilliseconds)
         }
         logger.lifecycle("The Play Store updated Google Play services: $versionAtBoot -> ${playServicesVersion()}")
-        Thread.sleep(30.seconds.inWholeMilliseconds)
+        Thread.sleep(2.minutes.inWholeMilliseconds)
     }
 
     private fun playServicesVersion(): String {

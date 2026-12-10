@@ -107,8 +107,70 @@ jobs:
       - name: Build the instrumentation test APK
         run: ./gradlew assembleDebugAndroidTest
 
+  emulator-snapshot:
+    name: Emulator snapshot
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    outputs:
+      cache-key: ${{ steps.cache-key.outputs.key }}
+    steps:
+      - name: Name the snapshot after this week
+        id: cache-key
+        run: echo "key=emulator-36.1-google_apis_playstore-x86_64-$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+
+      - name: Look for this week's snapshot
+        id: cached-snapshot
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: ${{ steps.cache-key.outputs.key }}
+          lookup-only: true
+
+      - name: Check out the repository
+        if: steps.cached-snapshot.outputs.cache-hit != 'true'
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up the JDK and Gradle
+        if: steps.cached-snapshot.outputs.cache-hit != 'true'
+        uses: yuyuyuyuyu-dev/repo-config/.github/actions/setup-jdk-and-gradle@main
+
+      - name: Let the emulator use KVM
+        if: steps.cached-snapshot.outputs.cache-hit != 'true'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Boot a new emulator and keep it once the Play Store has updated Google Play services
+        if: steps.cached-snapshot.outputs.cache-hit != 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: "36.1"
+          target: google_apis_playstore
+          arch: x86_64
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: false
+          script: ./gradlew awaitPlayServicesUpdate
+
+      - name: Save the emulator snapshot
+        if: steps.cached-snapshot.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: ${{ steps.cache-key.outputs.key }}
+
   spec-tests:
     name: Spec tests
+    needs: emulator-snapshot
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -131,16 +193,26 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      - name: Restore the emulator snapshot
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: ${{ needs.emulator-snapshot.outputs.cache-key }}
+          fail-on-cache-miss: true
+
       - name: Run the spec tests on an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: "36.1"
           target: google_apis_playstore
           arch: x86_64
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: |
             adb logcat -G 16M
-            ./gradlew awaitPlayServicesUpdate
             ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.package=dev.yuyuyuyuyu.djmini.spec; status=$?; mkdir -p app/build/reports/androidTests/connected; adb logcat -d -b all > app/build/reports/androidTests/connected/logcat.txt; exit $status
 
       - name: Upload the test report
@@ -153,6 +225,7 @@ jobs:
 
   nonspec-tests:
     name: Nonspec tests
+    needs: emulator-snapshot
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -175,16 +248,26 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      - name: Restore the emulator snapshot
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: ${{ needs.emulator-snapshot.outputs.cache-key }}
+          fail-on-cache-miss: true
+
       - name: Run the nonspec tests on an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: "36.1"
           target: google_apis_playstore
           arch: x86_64
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: |
             adb logcat -G 16M
-            ./gradlew awaitPlayServicesUpdate
             ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.package=dev.yuyuyuyuyu.djmini.nonspec; status=$?; mkdir -p app/build/reports/androidTests/connected; adb logcat -d -b all > app/build/reports/androidTests/connected/logcat.txt; exit $status
 
       - name: Upload the test report

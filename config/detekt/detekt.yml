@@ -1,6 +1,4 @@
 naming:
-  FunctionNaming:
-    ignoreAnnotated: ["Composable"]
-style:
-  MaxLineLength:
-    maxLineLength: 140
+  PackageNaming:
+    includes: ["**/src/test/**", "**/src/androidTest/**"]
+    packagePattern: 'dev\.yuyuyuyuyu\.djmini\.(spec|nonspec)(\.[a-z][A-Za-z0-9]*)*'

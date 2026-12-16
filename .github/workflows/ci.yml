@@ -147,7 +147,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Boot a new emulator and keep it once the Play Store has updated Google Play services
+      - name: Boot a new emulator and keep it once Google Play services is up to date
         if: steps.cached-snapshot.outputs.cache-hit != 'true'
         uses: reactivecircus/android-emulator-runner@v2
         with:

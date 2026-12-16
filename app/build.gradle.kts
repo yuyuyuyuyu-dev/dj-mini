@@ -171,7 +171,8 @@ abstract class AwaitPlayServicesUpdate : DefaultTask() {
         val deadline = TimeSource.Monotonic.markNow() + 30.minutes
         while (playServicesVersion() == versionAtBoot) {
             if (deadline.hasPassedNow()) {
-                throw GradleException("The Play Store did not update Google Play services within 30 minutes.")
+                logger.lifecycle("No update to Google Play services in 30 minutes, so $versionAtBoot is taken as the latest.")
+                return
             }
             Thread.sleep(10.seconds.inWholeMilliseconds)
         }

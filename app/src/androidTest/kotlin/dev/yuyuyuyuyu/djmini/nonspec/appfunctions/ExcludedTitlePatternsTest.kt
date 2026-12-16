@@ -42,8 +42,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -54,6 +52,9 @@ import java.util.UUID
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.random.Random
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -106,7 +107,7 @@ class ExcludedTitlePatternsTest {
                         .title
                         .toString()
                 }
-            assertTrue(nextTitle in unexcluded)
+            assertContains(iterable = unexcluded, element = nextTitle)
         }
 
     @Test
@@ -121,7 +122,7 @@ class ExcludedTitlePatternsTest {
             val response = executeAppFunction("playSong", "title" to title)
 
             // Assert
-            assertEquals(title, response.playedSong().title)
+            assertEquals(expected = title, actual = response.playedSong().title)
         }
 
     @Test
@@ -140,7 +141,7 @@ class ExcludedTitlePatternsTest {
             val response = executeAppFunction("playArtist", "artist" to artist)
 
             // Assert
-            assertTrue(response.playedSong().title in unexcluded)
+            assertContains(iterable = unexcluded, element = response.playedSong().title)
             withMediaController { controller ->
                 awaitMediaItemCount(controller, unexcluded.size)
                 withTimeout(1.minutes) {
@@ -148,21 +149,22 @@ class ExcludedTitlePatternsTest {
                 }
                 delay(5.seconds)
                 assertEquals(
-                    unexcluded.sorted(),
-                    List(controller.mediaItemCount) {
-                        controller
-                            .getMediaItemAt(it)
-                            .mediaMetadata
-                            .title
-                            .toString()
-                    }.sorted(),
+                    expected = unexcluded.sorted(),
+                    actual =
+                        List(controller.mediaItemCount) {
+                            controller
+                                .getMediaItemAt(it)
+                                .mediaMetadata
+                                .title
+                                .toString()
+                        }.sorted(),
                 )
             }
         }
 
     @Test
     fun shouldFailWhenTheTitleOfEverySongByTheSongwriterContainsTheExcludedText() =
-        runBlocking {
+        runBlocking<Unit> {
             // Arrange
             val id = UUID.randomUUID()
             val songwriter = "DJ Mini Test Songwriter $id"
@@ -173,7 +175,7 @@ class ExcludedTitlePatternsTest {
             val response = executeAppFunction("playSongwriter", "songwriter" to songwriter)
 
             // Assert
-            assertTrue((response as ExecuteAppFunctionResponse.Error).error is AppFunctionElementNotFoundException)
+            assertIs<AppFunctionElementNotFoundException>(value = (response as ExecuteAppFunctionResponse.Error).error)
         }
 
     @Test
@@ -191,7 +193,7 @@ class ExcludedTitlePatternsTest {
 
             // Assert
             val response = executeAppFunction("playArtist", "artist" to artist)
-            assertEquals(title, response.playedSong().title)
+            assertEquals(expected = title, actual = response.playedSong().title)
         }
 
     private fun excludeTitlesContaining(text: String) {

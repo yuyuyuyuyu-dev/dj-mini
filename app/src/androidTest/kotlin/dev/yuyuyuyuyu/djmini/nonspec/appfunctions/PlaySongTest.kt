@@ -28,9 +28,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,6 +38,11 @@ import java.util.UUID
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.random.Random
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -72,7 +74,7 @@ class PlaySongTest {
             val response = manager.executeAppFunction(request)
 
             // Assert
-            assertEquals(title, response.playedSong().title)
+            assertEquals(expected = title, actual = response.playedSong().title)
         }
 
     @Test
@@ -88,7 +90,7 @@ class PlaySongTest {
             val response = manager.executeAppFunction(request)
 
             // Assert
-            assertEquals(title, response.playedSong().title)
+            assertEquals(expected = title, actual = response.playedSong().title)
         }
 
     @Test
@@ -105,7 +107,7 @@ class PlaySongTest {
             val response = manager.executeAppFunction(request)
 
             // Assert
-            assertEquals(title, response.playedSong().title)
+            assertEquals(expected = title, actual = response.playedSong().title)
         }
 
     @Test
@@ -122,7 +124,7 @@ class PlaySongTest {
             val response = manager.executeAppFunction(request)
 
             // Assert
-            assertEquals("A Opening $id", response.playedSong().title)
+            assertEquals(expected = "A Opening $id", actual = response.playedSong().title)
         }
 
     @Test
@@ -139,7 +141,7 @@ class PlaySongTest {
             val response = manager.executeAppFunction(request)
 
             // Assert
-            assertEquals("Artist B $id", response.playedSong().artist)
+            assertEquals(expected = "Artist B $id", actual = response.playedSong().artist)
         }
 
     @Test
@@ -155,7 +157,7 @@ class PlaySongTest {
             val response = manager.executeAppFunction(request)
 
             // Assert
-            assertEquals(PlayedSong(title = "Opening $id", artist = null, album = album), response.playedSong())
+            assertEquals(expected = PlayedSong(title = "Opening $id", artist = null, album = album), actual = response.playedSong())
         }
 
     @Test
@@ -173,7 +175,7 @@ class PlaySongTest {
             manager.executeAppFunction(request)
 
             // Assert
-            assertTrue(nextSongTitle() in similar)
+            assertContains(iterable = similar, element = nextSongTitle())
         }
 
     @Test
@@ -194,7 +196,7 @@ class PlaySongTest {
                 }
 
             // Assert
-            assertTrue(nextTitles.toSet().size > 1)
+            assertTrue(actual = nextTitles.toSet().size > 1)
         }
 
     @Test
@@ -216,19 +218,20 @@ class PlaySongTest {
             withMediaController { controller ->
                 awaitMediaItemCount(controller, 3)
                 assertNotEquals(
-                    first,
-                    controller
-                        .getMediaItemAt(2)
-                        .mediaMetadata
-                        .title
-                        .toString(),
+                    illegal = first,
+                    actual =
+                        controller
+                            .getMediaItemAt(2)
+                            .mediaMetadata
+                            .title
+                            .toString(),
                 )
             }
         }
 
     @Test
     fun shouldFailWhenNoSongMatches() =
-        runBlocking {
+        runBlocking<Unit> {
             // Arrange
             val request = playSongRequest("title" to "DJ Mini Missing Song ${UUID.randomUUID()}")
 
@@ -236,12 +239,12 @@ class PlaySongTest {
             val response = manager.executeAppFunction(request)
 
             // Assert
-            assertTrue((response as ExecuteAppFunctionResponse.Error).error is AppFunctionElementNotFoundException)
+            assertIs<AppFunctionElementNotFoundException>(value = (response as ExecuteAppFunctionResponse.Error).error)
         }
 
     @Test
     fun shouldFailWhenTheSongWithTheTitleIsNotByTheGivenArtist() =
-        runBlocking {
+        runBlocking<Unit> {
             // Arrange
             val id = UUID.randomUUID()
             val title = "Opening $id"
@@ -252,12 +255,12 @@ class PlaySongTest {
             val response = manager.executeAppFunction(request)
 
             // Assert
-            assertTrue((response as ExecuteAppFunctionResponse.Error).error is AppFunctionElementNotFoundException)
+            assertIs<AppFunctionElementNotFoundException>(value = (response as ExecuteAppFunctionResponse.Error).error)
         }
 
     @Test
     fun shouldFailWhenNoTitleArtistOrAlbumIsGiven() =
-        runBlocking {
+        runBlocking<Unit> {
             // Arrange
             val request = playSongRequest("title" to " ")
 
@@ -265,7 +268,7 @@ class PlaySongTest {
             val response = manager.executeAppFunction(request)
 
             // Assert
-            assertTrue((response as ExecuteAppFunctionResponse.Error).error is AppFunctionInvalidArgumentException)
+            assertIs<AppFunctionInvalidArgumentException>(value = (response as ExecuteAppFunctionResponse.Error).error)
         }
 
     private suspend fun playSongRequest(vararg parameters: Pair<String, String>): ExecuteAppFunctionRequest {

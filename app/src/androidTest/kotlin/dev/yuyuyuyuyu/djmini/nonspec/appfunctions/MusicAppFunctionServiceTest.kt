@@ -30,8 +30,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,6 +40,9 @@ import java.util.UUID
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.random.Random
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -79,19 +80,20 @@ class MusicAppFunctionServiceTest {
                     .getAppFunctionData(ExecuteAppFunctionResponse.Success.PROPERTY_RETURN_VALUE)!!
                     .deserialize(PlayedAlbum::class.java)
             val trackOrder = listOf("C First $album", "B Second $album", "A Third $album")
-            assertEquals(album, playedAlbum.title)
-            assertEquals(trackOrder, playedAlbum.songs.map { it.title })
+            assertEquals(expected = album, actual = playedAlbum.title)
+            assertEquals(expected = trackOrder, actual = playedAlbum.songs.map { it.title })
             withMediaController { controller ->
                 awaitMediaItemCount(controller, 3)
                 assertEquals(
-                    trackOrder,
-                    List(controller.mediaItemCount) {
-                        controller
-                            .getMediaItemAt(it)
-                            .mediaMetadata
-                            .title
-                            .toString()
-                    },
+                    expected = trackOrder,
+                    actual =
+                        List(controller.mediaItemCount) {
+                            controller
+                                .getMediaItemAt(it)
+                                .mediaMetadata
+                                .title
+                                .toString()
+                        },
                 )
             }
         }
@@ -115,15 +117,15 @@ class MusicAppFunctionServiceTest {
                     while (controller.playbackState != Player.STATE_ENDED) delay(100)
                 }
                 delay(5.seconds)
-                assertEquals(Player.STATE_ENDED, controller.playbackState)
-                assertEquals(2, controller.mediaItemCount)
-                assertEquals("Last $album", controller.mediaMetadata.title.toString())
+                assertEquals(expected = Player.STATE_ENDED, actual = controller.playbackState)
+                assertEquals(expected = 2, actual = controller.mediaItemCount)
+                assertEquals(expected = "Last $album", actual = controller.mediaMetadata.title.toString())
             }
         }
 
     @Test
     fun shouldFailWhenNoAlbumMatches() =
-        runBlocking {
+        runBlocking<Unit> {
             // Arrange
             val album = "DJ Mini Missing Album ${UUID.randomUUID()}"
 
@@ -131,17 +133,17 @@ class MusicAppFunctionServiceTest {
             val response = executePlayAlbum(album = album)
 
             // Assert
-            assertTrue((response as ExecuteAppFunctionResponse.Error).error is AppFunctionElementNotFoundException)
+            assertIs<AppFunctionElementNotFoundException>(value = (response as ExecuteAppFunctionResponse.Error).error)
         }
 
     @Test
     fun shouldFailWhenNoAlbumTitleIsGiven() =
-        runBlocking {
+        runBlocking<Unit> {
             // Act
             val response = executePlayAlbum(album = " ")
 
             // Assert
-            assertTrue((response as ExecuteAppFunctionResponse.Error).error is AppFunctionInvalidArgumentException)
+            assertIs<AppFunctionInvalidArgumentException>(value = (response as ExecuteAppFunctionResponse.Error).error)
         }
 
     @Test
@@ -206,13 +208,13 @@ class MusicAppFunctionServiceTest {
             // Assert
             firstAndNextTitles.forEach { (first, next) ->
                 val soundsLikeFirst = if (first in tones) tones else noises
-                assertTrue(next in soundsLikeFirst)
+                assertContains(iterable = soundsLikeFirst, element = next)
             }
         }
 
     @Test
     fun shouldFailWhenNoSongIsByTheArtist() =
-        runBlocking {
+        runBlocking<Unit> {
             // Arrange
             val artist = "DJ Mini Missing Artist ${UUID.randomUUID()}"
 
@@ -220,17 +222,17 @@ class MusicAppFunctionServiceTest {
             val response = executePlayArtist(artist = artist)
 
             // Assert
-            assertTrue((response as ExecuteAppFunctionResponse.Error).error is AppFunctionElementNotFoundException)
+            assertIs<AppFunctionElementNotFoundException>(value = (response as ExecuteAppFunctionResponse.Error).error)
         }
 
     @Test
     fun shouldFailWhenNoArtistIsGiven() =
-        runBlocking {
+        runBlocking<Unit> {
             // Act
             val response = executePlayArtist(artist = " ")
 
             // Assert
-            assertTrue((response as ExecuteAppFunctionResponse.Error).error is AppFunctionInvalidArgumentException)
+            assertIs<AppFunctionInvalidArgumentException>(value = (response as ExecuteAppFunctionResponse.Error).error)
         }
 
     @Test
@@ -260,7 +262,7 @@ class MusicAppFunctionServiceTest {
 
     @Test
     fun shouldNotPlaySongsThatTheArtistOnlyPerformsForTheSongwriter() =
-        runBlocking {
+        runBlocking<Unit> {
             // Arrange
             val name = "DJ Mini Test Singer ${UUID.randomUUID()}"
             insertTaggedSong(title = "Performed $name", tags = mapOf("ARTIST" to name))
@@ -269,12 +271,12 @@ class MusicAppFunctionServiceTest {
             val response = executePlaySongwriter(songwriter = name)
 
             // Assert
-            assertTrue((response as ExecuteAppFunctionResponse.Error).error is AppFunctionElementNotFoundException)
+            assertIs<AppFunctionElementNotFoundException>(value = (response as ExecuteAppFunctionResponse.Error).error)
         }
 
     @Test
     fun shouldNotPlaySongsThatTheSongwriterOnlyWroteForTheArtist() =
-        runBlocking {
+        runBlocking<Unit> {
             // Arrange
             val name = "DJ Mini Test Writer ${UUID.randomUUID()}"
             insertTaggedSong(title = "Written $name", tags = mapOf("COMPOSER" to name, "LYRICIST" to name))
@@ -283,17 +285,17 @@ class MusicAppFunctionServiceTest {
             val response = executePlayArtist(artist = name)
 
             // Assert
-            assertTrue((response as ExecuteAppFunctionResponse.Error).error is AppFunctionElementNotFoundException)
+            assertIs<AppFunctionElementNotFoundException>(value = (response as ExecuteAppFunctionResponse.Error).error)
         }
 
     @Test
     fun shouldFailWhenNoSongwriterIsGiven() =
-        runBlocking {
+        runBlocking<Unit> {
             // Act
             val response = executePlaySongwriter(songwriter = " ")
 
             // Assert
-            assertTrue((response as ExecuteAppFunctionResponse.Error).error is AppFunctionInvalidArgumentException)
+            assertIs<AppFunctionInvalidArgumentException>(value = (response as ExecuteAppFunctionResponse.Error).error)
         }
 
     private suspend fun executePlayAlbum(album: String): ExecuteAppFunctionResponse = executeAppFunction("playAlbum", "album" to album)
@@ -347,23 +349,24 @@ class MusicAppFunctionServiceTest {
                 .returnValue
                 .getAppFunctionData(ExecuteAppFunctionResponse.Success.PROPERTY_RETURN_VALUE)!!
                 .deserialize(PlayedSong::class.java)
-        assertTrue(playedSong.title in titles)
+        assertContains(iterable = titles, element = playedSong.title)
         withMediaController { controller ->
             awaitMediaItemCount(controller, titles.size)
             withTimeout(1.minutes) {
                 while (controller.playbackState != Player.STATE_ENDED) delay(100)
             }
             delay(5.seconds)
-            assertEquals(Player.STATE_ENDED, controller.playbackState)
+            assertEquals(expected = Player.STATE_ENDED, actual = controller.playbackState)
             assertEquals(
-                titles.sorted(),
-                List(controller.mediaItemCount) {
-                    controller
-                        .getMediaItemAt(it)
-                        .mediaMetadata
-                        .title
-                        .toString()
-                }.sorted(),
+                expected = titles.sorted(),
+                actual =
+                    List(controller.mediaItemCount) {
+                        controller
+                            .getMediaItemAt(it)
+                            .mediaMetadata
+                            .title
+                            .toString()
+                    }.sorted(),
             )
         }
     }

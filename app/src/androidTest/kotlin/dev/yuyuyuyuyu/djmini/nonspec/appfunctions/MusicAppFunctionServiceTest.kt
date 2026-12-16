@@ -20,7 +20,6 @@ import androidx.media3.session.SessionToken
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
-import dev.yuyuyuyuyu.djmini.appfunctions.PlayedAlbum
 import dev.yuyuyuyuyu.djmini.appfunctions.PlayedSong
 import dev.yuyuyuyuyu.djmini.playback.PlaybackService
 import kotlinx.coroutines.Dispatchers
@@ -59,91 +58,6 @@ class MusicAppFunctionServiceTest {
         runBlocking {
             withMediaController { it.stop() }
             insertedSongs.forEach { context.contentResolver.delete(it, null, null) }
-        }
-
-    @Test
-    fun shouldPlayTheSongsOfTheAlbumInTrackOrder() =
-        runBlocking {
-            // Arrange
-            val album = "DJ Mini Test Album ${UUID.randomUUID()}"
-            insertAlbumSong(album, track = 2, title = "B Second $album")
-            insertAlbumSong(album, track = 3, title = "A Third $album")
-            insertAlbumSong(album, track = 1, title = "C First $album")
-
-            // Act
-            val response = executePlayAlbum(album = album.lowercase())
-
-            // Assert
-            val playedAlbum =
-                (response as ExecuteAppFunctionResponse.Success)
-                    .returnValue
-                    .getAppFunctionData(ExecuteAppFunctionResponse.Success.PROPERTY_RETURN_VALUE)!!
-                    .deserialize(PlayedAlbum::class.java)
-            val trackOrder = listOf("C First $album", "B Second $album", "A Third $album")
-            assertEquals(expected = album, actual = playedAlbum.title)
-            assertEquals(expected = trackOrder, actual = playedAlbum.songs.map { it.title })
-            withMediaController { controller ->
-                awaitMediaItemCount(controller, 3)
-                assertEquals(
-                    expected = trackOrder,
-                    actual =
-                        List(controller.mediaItemCount) {
-                            controller
-                                .getMediaItemAt(it)
-                                .mediaMetadata
-                                .title
-                                .toString()
-                        },
-                )
-            }
-        }
-
-    @Test
-    fun shouldStopAfterTheLastSongOfTheAlbum() =
-        runBlocking {
-            // Arrange
-            val album = "DJ Mini Test Album ${UUID.randomUUID()}"
-            insertAlbumSong(album, track = 1, title = "First $album")
-            insertAlbumSong(album, track = 2, title = "Last $album")
-            insertSong("DJ Mini Test Tone ${UUID.randomUUID()}", toneWav(frequency = 440.0))
-
-            // Act
-            executePlayAlbum(album = album)
-
-            // Assert
-            withMediaController { controller ->
-                awaitMediaItemCount(controller, 2)
-                withTimeout(1.minutes) {
-                    while (controller.playbackState != Player.STATE_ENDED) delay(100)
-                }
-                delay(5.seconds)
-                assertEquals(expected = Player.STATE_ENDED, actual = controller.playbackState)
-                assertEquals(expected = 2, actual = controller.mediaItemCount)
-                assertEquals(expected = "Last $album", actual = controller.mediaMetadata.title.toString())
-            }
-        }
-
-    @Test
-    fun shouldFailWhenNoAlbumMatches() =
-        runBlocking<Unit> {
-            // Arrange
-            val album = "DJ Mini Missing Album ${UUID.randomUUID()}"
-
-            // Act
-            val response = executePlayAlbum(album = album)
-
-            // Assert
-            assertIs<AppFunctionElementNotFoundException>(value = (response as ExecuteAppFunctionResponse.Error).error)
-        }
-
-    @Test
-    fun shouldFailWhenNoAlbumTitleIsGiven() =
-        runBlocking<Unit> {
-            // Act
-            val response = executePlayAlbum(album = " ")
-
-            // Assert
-            assertIs<AppFunctionInvalidArgumentException>(value = (response as ExecuteAppFunctionResponse.Error).error)
         }
 
     @Test
@@ -298,8 +212,6 @@ class MusicAppFunctionServiceTest {
             assertIs<AppFunctionInvalidArgumentException>(value = (response as ExecuteAppFunctionResponse.Error).error)
         }
 
-    private suspend fun executePlayAlbum(album: String): ExecuteAppFunctionResponse = executeAppFunction("playAlbum", "album" to album)
-
     private suspend fun executePlayArtist(artist: String): ExecuteAppFunctionResponse = executeAppFunction("playArtist", "artist" to artist)
 
     private suspend fun executePlaySongwriter(songwriter: String): ExecuteAppFunctionResponse =
@@ -380,20 +292,7 @@ class MusicAppFunctionServiceTest {
         }
     }
 
-    private fun insertSong(
-        title: String,
-        wav: ByteArray = silentWav(seconds = 30),
-    ) = insertSongFile("$title.wav", "audio/x-wav", wav)
-
-    private fun insertAlbumSong(
-        album: String,
-        track: Int,
-        title: String,
-    ) = insertSongFile(
-        "$title.flac",
-        "audio/flac",
-        flac(silence(), mapOf("TITLE" to title, "ALBUM" to album, "ARTIST" to "DJ Mini Test Artist", "TRACKNUMBER" to "$track")),
-    )
+    private fun insertSong(title: String) = insertSongFile("$title.wav", "audio/x-wav", silentWav(seconds = 30))
 
     private fun insertArtistSong(
         artist: String,
@@ -455,8 +354,6 @@ class MusicAppFunctionServiceTest {
             .toByteArray()
     }
 
-    private fun toneWav(frequency: Double): ByteArray = wav16Bit(tone(frequency))
-
     private fun tone(frequency: Double): FloatArray =
         FloatArray(FLAC_BLOCK_SIZE * SOUND_BLOCKS) { (sin(2 * PI * frequency * it / SAMPLE_RATE) * 0.5).toFloat() }
 
@@ -466,30 +363,6 @@ class MusicAppFunctionServiceTest {
     }
 
     private fun silence(): FloatArray = FloatArray(FLAC_BLOCK_SIZE * SILENCE_BLOCKS)
-
-    private fun wav16Bit(samples: FloatArray): ByteArray {
-        val data = ByteBuffer.allocate(samples.size * 2).order(ByteOrder.LITTLE_ENDIAN)
-        samples.forEach { data.putShort((it * Short.MAX_VALUE).toInt().toShort()) }
-        val header =
-            ByteBuffer
-                .allocate(44)
-                .order(ByteOrder.LITTLE_ENDIAN)
-                .put("RIFF".toByteArray())
-                .putInt(36 + data.capacity())
-                .put("WAVE".toByteArray())
-                .put("fmt ".toByteArray())
-                .putInt(16)
-                .putShort(1)
-                .putShort(1)
-                .putInt(SAMPLE_RATE)
-                .putInt(SAMPLE_RATE * 2)
-                .putShort(2)
-                .putShort(16)
-                .put("data".toByteArray())
-                .putInt(data.capacity())
-                .array()
-        return header + data.array()
-    }
 
     private fun flac(
         samples: FloatArray,

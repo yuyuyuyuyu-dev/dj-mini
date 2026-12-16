@@ -163,6 +163,38 @@ class ExcludedTitlePatternsTest {
         }
 
     @Test
+    fun shouldPlayEverySongOfTheAlbumEvenWhenTheirTitlesContainTheExcludedText() =
+        runBlocking {
+            // Arrange
+            val id = UUID.randomUUID()
+            val album = "DJ Mini Test Album $id"
+            val trackOrder = listOf("Opening (TV Size) $id", "Interlude $id", "Ending (tv size) $id")
+            trackOrder.forEachIndexed { index, title ->
+                insertTaggedSong(title = title, tags = mapOf("ALBUM" to album, "TRACKNUMBER" to "${index + 1}"))
+            }
+            excludeTitlesContaining("TV Size")
+
+            // Act
+            executeAppFunction("playAlbum", "album" to album)
+
+            // Assert
+            withMediaController { controller ->
+                awaitMediaItemCount(controller, trackOrder.size)
+                assertEquals(
+                    expected = trackOrder,
+                    actual =
+                        List(controller.mediaItemCount) {
+                            controller
+                                .getMediaItemAt(it)
+                                .mediaMetadata
+                                .title
+                                .toString()
+                        },
+                )
+            }
+        }
+
+    @Test
     fun shouldFailWhenTheTitleOfEverySongByTheSongwriterContainsTheExcludedText() =
         runBlocking<Unit> {
             // Arrange

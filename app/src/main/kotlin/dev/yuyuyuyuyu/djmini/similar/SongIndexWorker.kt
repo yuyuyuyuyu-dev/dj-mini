@@ -32,7 +32,10 @@ class SongIndexWorker(
                 .enqueueUniqueWork(NAME, ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<SongIndexWorker>().build())
 
         suspend fun update(context: Context) {
-            enqueue(context).await()
+            WorkManager
+                .getInstance(context)
+                .enqueueUniqueWork(NAME, ExistingWorkPolicy.APPEND_OR_REPLACE, OneTimeWorkRequestBuilder<SongIndexWorker>().build())
+                .await()
             WorkManager
                 .getInstance(context)
                 .getWorkInfosForUniqueWorkFlow(NAME)

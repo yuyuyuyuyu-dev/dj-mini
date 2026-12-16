@@ -60,6 +60,7 @@ androidx-work-runtime = { module = "androidx.work:work-runtime", version.ref = "
 google-play-billing-ktx = { module = "com.android.billingclient:billing-ktx", version.ref = "billing" }
 google-play-services-litert = { module = "com.google.android.gms:play-services-litert", version.ref = "litert" }
 junit = { module = "junit:junit", version.ref = "junit" }
+kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test-junit", version.ref = "kotlin" }
 kotlinx-coroutines-guava = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-guava", version.ref = "coroutines" }
 kotlinx-coroutines-play-services = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }

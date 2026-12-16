@@ -1,4 +1,4 @@
-package dev.yuyuyuyuyu.djmini
+package dev.yuyuyuyuyu.djmini.nonspec
 
 import android.Manifest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -7,6 +7,8 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
+import dev.yuyuyuyuyu.djmini.MainActivity
+import dev.yuyuyuyuyu.djmini.R
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain

@@ -12,6 +12,7 @@ import androidx.appfunctions.AppFunctionManager
 import androidx.appfunctions.AppFunctionSearchSpec
 import androidx.appfunctions.ExecuteAppFunctionRequest
 import androidx.appfunctions.ExecuteAppFunctionResponse
+import androidx.appfunctions.metadata.AppFunctionMetadata
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -41,8 +42,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,6 +52,9 @@ import java.util.UUID
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.random.Random
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -101,10 +103,11 @@ class ExcludedTitlePatternsTest {
                     awaitMediaItemCount(controller, 2)
                     controller
                         .getMediaItemAt(1)
-                        .mediaMetadata.title
+                        .mediaMetadata
+                        .title
                         .toString()
                 }
-            assertTrue(nextTitle in unexcluded)
+            assertContains(iterable = unexcluded, element = nextTitle)
         }
 
     @Test
@@ -119,7 +122,7 @@ class ExcludedTitlePatternsTest {
             val response = executeAppFunction("playSong", "title" to title)
 
             // Assert
-            assertEquals(title, response.playedSong().title)
+            assertEquals(expected = title, actual = response.playedSong().title)
         }
 
     @Test
@@ -138,7 +141,7 @@ class ExcludedTitlePatternsTest {
             val response = executeAppFunction("playArtist", "artist" to artist)
 
             // Assert
-            assertTrue(response.playedSong().title in unexcluded)
+            assertContains(iterable = unexcluded, element = response.playedSong().title)
             withMediaController { controller ->
                 awaitMediaItemCount(controller, unexcluded.size)
                 withTimeout(1.minutes) {
@@ -146,20 +149,22 @@ class ExcludedTitlePatternsTest {
                 }
                 delay(5.seconds)
                 assertEquals(
-                    unexcluded.sorted(),
-                    List(controller.mediaItemCount) {
-                        controller
-                            .getMediaItemAt(it)
-                            .mediaMetadata.title
-                            .toString()
-                    }.sorted(),
+                    expected = unexcluded.sorted(),
+                    actual =
+                        List(controller.mediaItemCount) {
+                            controller
+                                .getMediaItemAt(it)
+                                .mediaMetadata
+                                .title
+                                .toString()
+                        }.sorted(),
                 )
             }
         }
 
     @Test
     fun shouldFailWhenTheTitleOfEverySongByTheSongwriterContainsTheExcludedText() =
-        runBlocking {
+        runBlocking<Unit> {
             // Arrange
             val id = UUID.randomUUID()
             val songwriter = "DJ Mini Test Songwriter $id"
@@ -170,7 +175,7 @@ class ExcludedTitlePatternsTest {
             val response = executeAppFunction("playSongwriter", "songwriter" to songwriter)
 
             // Assert
-            assertTrue((response as ExecuteAppFunctionResponse.Error).error is AppFunctionElementNotFoundException)
+            assertIs<AppFunctionElementNotFoundException>(value = (response as ExecuteAppFunctionResponse.Error).error)
         }
 
     @Test
@@ -188,7 +193,7 @@ class ExcludedTitlePatternsTest {
 
             // Assert
             val response = executeAppFunction("playArtist", "artist" to artist)
-            assertEquals(title, response.playedSong().title)
+            assertEquals(expected = title, actual = response.playedSong().title)
         }
 
     private fun excludeTitlesContaining(text: String) {
@@ -217,10 +222,7 @@ class ExcludedTitlePatternsTest {
         parameter: Pair<String, String>,
     ): ExecuteAppFunctionResponse {
         val manager = AppFunctionManager.getInstance(context)!!
-        val metadata =
-            manager
-                .searchAppFunctions(AppFunctionSearchSpec(packageNames = setOf(context.packageName)))
-                .single { it.id.endsWith("#$name") }
+        val metadata = awaitRegistered(manager = manager, name = name)
         val parameters =
             AppFunctionData
                 .Builder(metadata.parameters, metadata.components)
@@ -229,11 +231,32 @@ class ExcludedTitlePatternsTest {
         return manager.executeAppFunction(ExecuteAppFunctionRequest(context.packageName, metadata.id, parameters))
     }
 
+    private suspend fun awaitRegistered(
+        manager: AppFunctionManager,
+        name: String,
+    ): AppFunctionMetadata =
+        withTimeout(1.minutes) {
+            var function = find(manager = manager, name = name)
+            while (function == null) {
+                delay(1.seconds)
+                function = find(manager = manager, name = name)
+            }
+            function
+        }
+
+    private suspend fun find(
+        manager: AppFunctionManager,
+        name: String,
+    ): AppFunctionMetadata? =
+        manager
+            .searchAppFunctions(AppFunctionSearchSpec(packageNames = setOf(context.packageName)))
+            .singleOrNull { it.id.endsWith("#$name") }
+
     private suspend fun awaitMediaItemCount(
         controller: MediaController,
         count: Int,
     ) {
-        withTimeout(2.minutes) {
+        withTimeout(5.minutes) {
             while (controller.mediaItemCount < count) delay(100)
         }
     }
@@ -302,7 +325,8 @@ class ExcludedTitlePatternsTest {
                 repeat(frames) {
                     write(flacFrame(number = it, samples = samples.copyOfRange(it * FLAC_BLOCK_SIZE, (it + 1) * FLAC_BLOCK_SIZE)))
                 }
-            }.toByteArray()
+            }
+            .toByteArray()
     }
 
     private fun flacMetadataBlockHeader(

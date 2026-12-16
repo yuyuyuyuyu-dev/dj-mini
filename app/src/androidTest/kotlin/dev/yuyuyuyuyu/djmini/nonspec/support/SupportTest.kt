@@ -19,9 +19,9 @@ import dev.yuyuyuyuyu.djmini.ui.main.SupportViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
-import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class)
 class SupportTest {
@@ -52,7 +52,7 @@ class SupportTest {
 
         // Assert
         composeTestRule.waitUntilAtLeastOneExists(hasText(context.getString(R.string.support_thanks)))
-        assertEquals(listOf(Tip.Medium), googlePlay.boughtTips)
+        assertEquals(expected = listOf(Tip.Medium), actual = googlePlay.boughtTips)
     }
 
     @Test

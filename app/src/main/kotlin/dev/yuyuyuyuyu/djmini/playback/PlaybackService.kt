@@ -25,7 +25,8 @@ class PlaybackService : MediaSessionService() {
                         .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
                         .build(),
                     true,
-                ).setHandleAudioBecomingNoisy(true)
+                )
+                .setHandleAudioBecomingNoisy(true)
                 .build()
         player.addListener(SimilarSongQueue(this, player, scope))
         mediaSession = MediaSession.Builder(this, player).build()

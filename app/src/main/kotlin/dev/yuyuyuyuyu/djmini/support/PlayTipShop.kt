@@ -38,7 +38,8 @@ class PlayTipShop(
                     BillingResponseCode.OK -> purchaseUpdates.trySend(PurchaseUpdate.Bought(purchases.orEmpty()))
                     BillingResponseCode.ITEM_ALREADY_OWNED -> purchaseUpdates.trySend(PurchaseUpdate.AlreadyOwned)
                 }
-            }.enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
+            }
+            .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
             .enableAutoServiceReconnection()
             .build()
     private val connectionMutex = Mutex()

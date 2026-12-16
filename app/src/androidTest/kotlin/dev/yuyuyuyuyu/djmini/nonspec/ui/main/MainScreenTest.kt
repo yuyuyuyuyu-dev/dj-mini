@@ -1,8 +1,13 @@
-package dev.yuyuyuyuyu.djmini.ui.main
+package dev.yuyuyuyuyu.djmini.nonspec.ui.main
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import dev.yuyuyuyuyu.djmini.ui.main.GeminiAvailability
+import dev.yuyuyuyuyu.djmini.ui.main.MainScreen
+import dev.yuyuyuyuyu.djmini.ui.main.MusicAccess
+import dev.yuyuyuyuyu.djmini.ui.main.SupportUiState
+import dev.yuyuyuyuyu.djmini.ui.main.TipOffers
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test

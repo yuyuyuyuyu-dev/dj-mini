@@ -1,3 +1,9 @@
+import java.io.ByteArrayOutputStream
+import javax.inject.Inject
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.androidx.room)
@@ -10,6 +16,11 @@ plugins {
 
 detekt {
     buildUponDefaultConfig = true
+    config.from(
+        resources.text.fromUri("https://raw.githubusercontent.com/yuyuyuyuyu-dev/repo-config/main/detekt.yml").asFile(),
+        rootProject.files("config/detekt/detekt.yml"),
+    )
+    source.from("src/androidTest/kotlin")
 }
 
 ktlint {
@@ -87,6 +98,10 @@ kotlin {
     jvmToolchain(17)
 }
 
+tasks.register<AwaitPlayServicesUpdate>("awaitPlayServicesUpdate") {
+    adb = androidComponents.sdkComponents.adb
+}
+
 dependencies {
     val composeBom = platform(libs.androidx.compose.bom)
     implementation(composeBom)
@@ -108,8 +123,10 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     testImplementation(libs.junit)
+    testImplementation(libs.kotlin.test)
     testImplementation(libs.kotlinx.coroutines.test)
 
+    androidTestImplementation(libs.kotlin.test)
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
@@ -139,4 +156,40 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)
 
     implementation(libs.google.play.billing.ktx)
+}
+
+abstract class AwaitPlayServicesUpdate : DefaultTask() {
+    @get:Internal
+    abstract val adb: RegularFileProperty
+
+    @get:Inject
+    abstract val execOperations: ExecOperations
+
+    @TaskAction
+    fun await() {
+        val versionAtBoot = playServicesVersion()
+        val deadline = TimeSource.Monotonic.markNow() + 30.minutes
+        while (playServicesVersion() == versionAtBoot) {
+            if (deadline.hasPassedNow()) {
+                logger.lifecycle("No update to Google Play services in 30 minutes, so $versionAtBoot is taken as the latest.")
+                return
+            }
+            Thread.sleep(10.seconds.inWholeMilliseconds)
+        }
+        logger.lifecycle("The Play Store updated Google Play services: $versionAtBoot -> ${playServicesVersion()}")
+        Thread.sleep(2.minutes.inWholeMilliseconds)
+    }
+
+    private fun playServicesVersion(): String {
+        val output = ByteArrayOutputStream()
+        execOperations.exec {
+            commandLine(adb.get().asFile, "shell", "pm", "list", "packages", "--show-versioncode", "com.google.android.gms")
+            standardOutput = output
+        }
+        return output
+            .toString()
+            .lines()
+            .single { it.startsWith("package:com.google.android.gms ") }
+            .trim()
+    }
 }

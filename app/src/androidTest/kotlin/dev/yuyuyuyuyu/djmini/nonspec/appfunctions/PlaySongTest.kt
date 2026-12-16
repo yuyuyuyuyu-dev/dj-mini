@@ -50,6 +50,7 @@ class PlaySongTest {
     val grantPermissionRule: GrantPermissionRule = GrantPermissionRule.grant(Manifest.permission.READ_MEDIA_AUDIO)
 
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val manager = AppFunctionManager.getInstance(context)!!
     private val insertedSongs = mutableListOf<Uri>()
 
     @After
@@ -65,9 +66,10 @@ class PlaySongTest {
             // Arrange
             val title = "DJ Mini Test Song ${UUID.randomUUID()}"
             insertTaggedSong(title = title)
+            val request = playSongRequest("title" to title.lowercase())
 
             // Act
-            val response = executePlaySong("title" to title.lowercase())
+            val response = manager.executeAppFunction(request)
 
             // Assert
             assertEquals(title, response.playedSong().title)
@@ -80,9 +82,10 @@ class PlaySongTest {
             val id = UUID.randomUUID()
             val title = "Opening Theme $id"
             insertTaggedSong(title = title)
+            val request = playSongRequest("title" to "Theme $id")
 
             // Act
-            val response = executePlaySong("title" to "Theme $id")
+            val response = manager.executeAppFunction(request)
 
             // Assert
             assertEquals(title, response.playedSong().title)
@@ -96,9 +99,10 @@ class PlaySongTest {
             val title = "Opening $id"
             insertTaggedSong(title = "Acoustic $title")
             insertTaggedSong(title = title)
+            val request = playSongRequest("title" to title)
 
             // Act
-            val response = executePlaySong("title" to title)
+            val response = manager.executeAppFunction(request)
 
             // Assert
             assertEquals(title, response.playedSong().title)
@@ -112,9 +116,10 @@ class PlaySongTest {
             insertTaggedSong(title = "b Opening $id")
             insertTaggedSong(title = "A Opening $id")
             insertTaggedSong(title = "C Opening $id")
+            val request = playSongRequest("title" to "Opening $id")
 
             // Act
-            val response = executePlaySong("title" to "Opening $id")
+            val response = manager.executeAppFunction(request)
 
             // Assert
             assertEquals("A Opening $id", response.playedSong().title)
@@ -128,9 +133,10 @@ class PlaySongTest {
             val title = "Opening $id"
             insertTaggedSong(title = title, tags = mapOf("ARTIST" to "Artist A $id"))
             insertTaggedSong(title = title, tags = mapOf("ARTIST" to "Artist B $id"))
+            val request = playSongRequest("title" to title, "artist" to "artist b $id")
 
             // Act
-            val response = executePlaySong("title" to title, "artist" to "artist b $id")
+            val response = manager.executeAppFunction(request)
 
             // Assert
             assertEquals("Artist B $id", response.playedSong().artist)
@@ -143,9 +149,10 @@ class PlaySongTest {
             val id = UUID.randomUUID()
             val album = "DJ Mini Test Album $id"
             insertTaggedSong(title = "Opening $id", tags = mapOf("ALBUM" to album))
+            val request = playSongRequest("album" to album)
 
             // Act
-            val response = executePlaySong("album" to album)
+            val response = manager.executeAppFunction(request)
 
             // Assert
             assertEquals(PlayedSong(title = "Opening $id", artist = null, album = album), response.playedSong())
@@ -160,9 +167,10 @@ class PlaySongTest {
             insertTaggedSong(title = "Noise $id", samples = noise(seed = 0))
             insertTaggedSong(title = first, samples = tone(440.0))
             val similar = insertSimilarTones(id)
+            val request = playSongRequest("title" to first)
 
             // Act
-            executePlaySong("title" to first)
+            manager.executeAppFunction(request)
 
             // Assert
             assertTrue(nextSongTitle() in similar)
@@ -176,11 +184,12 @@ class PlaySongTest {
             val first = "Tone 440.0 Hz $id"
             insertTaggedSong(title = first, samples = tone(440.0))
             insertSimilarTones(id)
+            val request = playSongRequest("title" to first)
 
             // Act
             val nextTitles =
                 List(10) {
-                    executePlaySong("title" to first)
+                    manager.executeAppFunction(request)
                     nextSongTitle().also { withMediaController { controller -> controller.stop() } }
                 }
 
@@ -197,7 +206,7 @@ class PlaySongTest {
             insertTaggedSong(title = "Noise $id", samples = noise(seed = 0))
             insertTaggedSong(title = first, samples = tone(440.0))
             insertTaggedSong(title = "High Tone $id", samples = tone(660.0))
-            executePlaySong("title" to first)
+            manager.executeAppFunction(playSongRequest("title" to first))
             withMediaController { awaitMediaItemCount(it, 2) }
 
             // Act
@@ -221,10 +230,10 @@ class PlaySongTest {
     fun shouldFailWhenNoSongMatches() =
         runBlocking {
             // Arrange
-            val title = "DJ Mini Missing Song ${UUID.randomUUID()}"
+            val request = playSongRequest("title" to "DJ Mini Missing Song ${UUID.randomUUID()}")
 
             // Act
-            val response = executePlaySong("title" to title)
+            val response = manager.executeAppFunction(request)
 
             // Assert
             assertTrue((response as ExecuteAppFunctionResponse.Error).error is AppFunctionElementNotFoundException)
@@ -237,9 +246,10 @@ class PlaySongTest {
             val id = UUID.randomUUID()
             val title = "Opening $id"
             insertTaggedSong(title = title, tags = mapOf("ARTIST" to "Artist A $id"))
+            val request = playSongRequest("title" to title, "artist" to "Artist B $id")
 
             // Act
-            val response = executePlaySong("title" to title, "artist" to "Artist B $id")
+            val response = manager.executeAppFunction(request)
 
             // Assert
             assertTrue((response as ExecuteAppFunctionResponse.Error).error is AppFunctionElementNotFoundException)
@@ -248,35 +258,40 @@ class PlaySongTest {
     @Test
     fun shouldFailWhenNoTitleArtistOrAlbumIsGiven() =
         runBlocking {
+            // Arrange
+            val request = playSongRequest("title" to " ")
+
             // Act
-            val response = executePlaySong("title" to " ")
+            val response = manager.executeAppFunction(request)
 
             // Assert
             assertTrue((response as ExecuteAppFunctionResponse.Error).error is AppFunctionInvalidArgumentException)
         }
 
-    private suspend fun executePlaySong(vararg parameters: Pair<String, String>): ExecuteAppFunctionResponse {
-        val manager = AppFunctionManager.getInstance(context)!!
-        val metadata = awaitPlaySongRegistered(manager)
-        val data =
-            AppFunctionData
-                .Builder(metadata.parameters, metadata.components)
-                .apply { parameters.forEach { (name, value) -> setString(name, value) } }
-                .build()
-        return manager.executeAppFunction(ExecuteAppFunctionRequest(context.packageName, metadata.id, data))
+    private suspend fun playSongRequest(vararg parameters: Pair<String, String>): ExecuteAppFunctionRequest {
+        val playSong = awaitPlaySongRegistered()
+        return ExecuteAppFunctionRequest(
+            targetPackageName = context.packageName,
+            functionIdentifier = playSong.id,
+            functionParameters =
+                AppFunctionData
+                    .Builder(playSong.parameters, playSong.components)
+                    .apply { parameters.forEach { (name, value) -> setString(name, value) } }
+                    .build(),
+        )
     }
 
-    private suspend fun awaitPlaySongRegistered(manager: AppFunctionManager): AppFunctionMetadata =
+    private suspend fun awaitPlaySongRegistered(): AppFunctionMetadata =
         withTimeout(1.minutes) {
-            var playSong = findPlaySong(manager)
+            var playSong = findPlaySong()
             while (playSong == null) {
                 delay(1.seconds)
-                playSong = findPlaySong(manager)
+                playSong = findPlaySong()
             }
             playSong
         }
 
-    private suspend fun findPlaySong(manager: AppFunctionManager): AppFunctionMetadata? =
+    private suspend fun findPlaySong(): AppFunctionMetadata? =
         manager
             .searchAppFunctions(AppFunctionSearchSpec(packageNames = setOf(context.packageName)))
             .singleOrNull { it.id.endsWith("#playSong") }

@@ -57,9 +57,21 @@ class PlaySongTest {
             // Arrange
             val title = "DJ Mini Test Song ${UUID.randomUUID()}"
             insertSong(title)
+            val manager = AppFunctionManager.getInstance(context)!!
+            val playSong = awaitPlaySongRegistered(manager)
+            val request =
+                ExecuteAppFunctionRequest(
+                    targetPackageName = context.packageName,
+                    functionIdentifier = playSong.id,
+                    functionParameters =
+                        AppFunctionData
+                            .Builder(playSong.parameters, playSong.components)
+                            .setString("title", title)
+                            .build(),
+                )
 
             // Act
-            val response = executePlaySong(title = title)
+            val response = manager.executeAppFunction(request)
 
             // Assert
             val playedSong =
@@ -75,17 +87,6 @@ class PlaySongTest {
                 assertEquals(title, controller.mediaMetadata.title.toString())
             }
         }
-
-    private suspend fun executePlaySong(title: String): ExecuteAppFunctionResponse {
-        val manager = AppFunctionManager.getInstance(context)!!
-        val metadata = awaitPlaySongRegistered(manager)
-        val parameters =
-            AppFunctionData
-                .Builder(metadata.parameters, metadata.components)
-                .setString("title", title)
-                .build()
-        return manager.executeAppFunction(ExecuteAppFunctionRequest(context.packageName, metadata.id, parameters))
-    }
 
     private suspend fun awaitPlaySongRegistered(manager: AppFunctionManager): AppFunctionMetadata =
         withTimeout(1.minutes) {

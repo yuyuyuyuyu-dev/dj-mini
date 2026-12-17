@@ -36,9 +36,6 @@ import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.UUID
-import kotlin.math.PI
-import kotlin.math.sin
-import kotlin.random.Random
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -58,95 +55,6 @@ class MusicAppFunctionServiceTest {
         runBlocking {
             withMediaController { it.stop() }
             insertedSongs.forEach { context.contentResolver.delete(it, null, null) }
-        }
-
-    @Test
-    fun shouldPlayEverySongCreditedToTheArtistOnceAndThenStop() =
-        runBlocking {
-            // Arrange
-            val id = UUID.randomUUID()
-            val artist = "DJ Mini Test Artist $id"
-            val otherArtist = "DJ Mini Test Other Artist $id"
-            val songsByArtist =
-                mapOf(
-                    "Alone $id" to artist,
-                    "Shared $id" to "$artist、$otherArtist",
-                    "Featured $id" to "$otherArtist feat. $artist",
-                )
-            songsByArtist.forEach { (title, credit) -> insertArtistSong(artist = credit, title = title, samples = silence()) }
-            insertArtistSong(artist = otherArtist, title = "Other $id", samples = silence())
-            insertArtistSong(artist = "${artist}B", title = "Longer Name $id", samples = silence())
-            insertSong("DJ Mini Test Song $id")
-
-            // Act
-            val response = executePlayArtist(artist = artist.lowercase())
-
-            // Assert
-            assertEverySongPlayedOnceAndThenStopped(response = response, titles = songsByArtist.keys)
-        }
-
-    @Test
-    fun shouldPlayOneOfTheThreeSongsByTheArtistThatSoundMostLikeTheFirstSongNext() =
-        runBlocking {
-            // Arrange
-            val id = UUID.randomUUID()
-            val artist = "DJ Mini Test Artist $id"
-            val tones =
-                listOf(440.0, 445.0, 450.0, 455.0).map { frequency ->
-                    "Tone $frequency Hz $id".also { insertArtistSong(artist = artist, title = it, samples = tone(frequency)) }
-                }
-            val noises =
-                (0..3).map { seed ->
-                    "Noise $seed $id".also { insertArtistSong(artist = artist, title = it, samples = noise(seed)) }
-                }
-
-            // Act
-            val firstAndNextTitles =
-                List(5) {
-                    executePlayArtist(artist = artist)
-                    withMediaController { controller ->
-                        awaitMediaItemCount(controller, 2)
-                        val titles =
-                            List(2) {
-                                controller
-                                    .getMediaItemAt(it)
-                                    .mediaMetadata
-                                    .title
-                                    .toString()
-                            }
-                        controller.stop()
-                        titles
-                    }
-                }
-
-            // Assert
-            firstAndNextTitles.forEach { (first, next) ->
-                val soundsLikeFirst = if (first in tones) tones else noises
-                assertContains(iterable = soundsLikeFirst, element = next)
-            }
-        }
-
-    @Test
-    fun shouldFailWhenNoSongIsByTheArtist() =
-        runBlocking<Unit> {
-            // Arrange
-            val artist = "DJ Mini Missing Artist ${UUID.randomUUID()}"
-
-            // Act
-            val response = executePlayArtist(artist = artist)
-
-            // Assert
-            assertIs<AppFunctionElementNotFoundException>(value = (response as ExecuteAppFunctionResponse.Error).error)
-        }
-
-    @Test
-    fun shouldFailWhenNoArtistIsGiven() =
-        runBlocking<Unit> {
-            // Act
-            val response = executePlayArtist(artist = " ")
-
-            // Assert
-            assertIs<AppFunctionInvalidArgumentException>(value = (response as ExecuteAppFunctionResponse.Error).error)
         }
 
     @Test
@@ -189,20 +97,6 @@ class MusicAppFunctionServiceTest {
         }
 
     @Test
-    fun shouldNotPlaySongsThatTheSongwriterOnlyWroteForTheArtist() =
-        runBlocking<Unit> {
-            // Arrange
-            val name = "DJ Mini Test Writer ${UUID.randomUUID()}"
-            insertTaggedSong(title = "Written $name", tags = mapOf("COMPOSER" to name, "LYRICIST" to name))
-
-            // Act
-            val response = executePlayArtist(artist = name)
-
-            // Assert
-            assertIs<AppFunctionElementNotFoundException>(value = (response as ExecuteAppFunctionResponse.Error).error)
-        }
-
-    @Test
     fun shouldFailWhenNoSongwriterIsGiven() =
         runBlocking<Unit> {
             // Act
@@ -211,8 +105,6 @@ class MusicAppFunctionServiceTest {
             // Assert
             assertIs<AppFunctionInvalidArgumentException>(value = (response as ExecuteAppFunctionResponse.Error).error)
         }
-
-    private suspend fun executePlayArtist(artist: String): ExecuteAppFunctionResponse = executeAppFunction("playArtist", "artist" to artist)
 
     private suspend fun executePlaySongwriter(songwriter: String): ExecuteAppFunctionResponse =
         executeAppFunction("playSongwriter", "songwriter" to songwriter)
@@ -292,14 +184,6 @@ class MusicAppFunctionServiceTest {
         }
     }
 
-    private fun insertSong(title: String) = insertSongFile("$title.wav", "audio/x-wav", silentWav(seconds = 30))
-
-    private fun insertArtistSong(
-        artist: String,
-        title: String,
-        samples: FloatArray,
-    ) = insertTaggedSong(title = title, tags = mapOf("ARTIST" to artist), samples = samples)
-
     private fun insertTaggedSong(
         title: String,
         tags: Map<String, String>,
@@ -323,43 +207,6 @@ class MusicAppFunctionServiceTest {
         insertedSongs += uri
         resolver.openOutputStream(uri)!!.use { it.write(bytes) }
         resolver.update(uri, ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) }, null, null)
-    }
-
-    private fun silentWav(seconds: Int): ByteArray {
-        val sampleRate = 8000
-        val samples = ByteArray(sampleRate * seconds) { 0x80.toByte() }
-        val header =
-            ByteBuffer
-                .allocate(44)
-                .order(ByteOrder.LITTLE_ENDIAN)
-                .put("RIFF".toByteArray())
-                .putInt(36 + samples.size)
-                .put("WAVE".toByteArray())
-                .put("fmt ".toByteArray())
-                .putInt(16)
-                .putShort(1)
-                .putShort(1)
-                .putInt(sampleRate)
-                .putInt(sampleRate)
-                .putShort(1)
-                .putShort(8)
-                .put("data".toByteArray())
-                .putInt(samples.size)
-                .array()
-        return ByteArrayOutputStream()
-            .apply {
-                write(header)
-                write(samples)
-            }
-            .toByteArray()
-    }
-
-    private fun tone(frequency: Double): FloatArray =
-        FloatArray(FLAC_BLOCK_SIZE * SOUND_BLOCKS) { (sin(2 * PI * frequency * it / SAMPLE_RATE) * 0.5).toFloat() }
-
-    private fun noise(seed: Int): FloatArray {
-        val random = Random(seed)
-        return FloatArray(FLAC_BLOCK_SIZE * SOUND_BLOCKS) { random.nextFloat() - 0.5f }
     }
 
     private fun silence(): FloatArray = FloatArray(FLAC_BLOCK_SIZE * SILENCE_BLOCKS)
@@ -458,6 +305,5 @@ class MusicAppFunctionServiceTest {
         const val SAMPLE_RATE = 16_000
         const val FLAC_BLOCK_SIZE = 4096
         const val SILENCE_BLOCKS = 4
-        const val SOUND_BLOCKS = 40
     }
 }

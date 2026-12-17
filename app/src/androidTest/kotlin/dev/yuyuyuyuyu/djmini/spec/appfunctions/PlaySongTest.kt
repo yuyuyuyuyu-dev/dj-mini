@@ -1,7 +1,6 @@
 package dev.yuyuyuyuyu.djmini.spec.appfunctions
 
 import android.Manifest
-import android.content.ComponentName
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
@@ -13,18 +12,12 @@ import androidx.appfunctions.ExecuteAppFunctionRequest
 import androidx.appfunctions.ExecuteAppFunctionResponse
 import androidx.appfunctions.metadata.AppFunctionMetadata
 import androidx.media3.common.Player
-import androidx.media3.session.MediaController
-import androidx.media3.session.SessionToken
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import dev.yuyuyuyuyu.djmini.appfunctions.PlayedSong
-import dev.yuyuyuyuyu.djmini.playback.PlaybackService
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Rule
@@ -168,15 +161,4 @@ class PlaySongTest {
                 .array()
         return header + samples
     }
-
-    private suspend fun <T> withMediaController(block: suspend (MediaController) -> T): T =
-        withContext(Dispatchers.Main) {
-            val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
-            val controller = MediaController.Builder(context, token).buildAsync().await()
-            try {
-                block(controller)
-            } finally {
-                controller.release()
-            }
-        }
 }

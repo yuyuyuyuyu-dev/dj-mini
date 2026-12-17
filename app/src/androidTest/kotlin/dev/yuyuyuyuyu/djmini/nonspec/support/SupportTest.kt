@@ -1,116 +1,167 @@
 package dev.yuyuyuyuyu.djmini.nonspec.support
 
-import android.app.Activity
-import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.yuyuyuyuyu.djmini.DjMiniApplication
+import dev.yuyuyuyuyu.djmini.MainActivity
 import dev.yuyuyuyuyu.djmini.R
+import dev.yuyuyuyuyu.djmini.spec.support.FakeGooglePlay
 import dev.yuyuyuyuyu.djmini.support.Tip
 import dev.yuyuyuyuyu.djmini.support.TipOffer
-import dev.yuyuyuyuyu.djmini.support.TipResult
-import dev.yuyuyuyuyu.djmini.support.TipShop
-import dev.yuyuyuyuyu.djmini.ui.main.MainScreen
-import dev.yuyuyuyuyu.djmini.ui.main.SupportViewModel
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.receiveAsFlow
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.minutes
 
 @OptIn(ExperimentalTestApi::class)
+@RunWith(AndroidJUnit4::class)
 class SupportTest {
-    @get:Rule val composeTestRule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val composeTestRule = createEmptyComposeRule()
 
-    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val application = ApplicationProvider.getApplicationContext<DjMiniApplication>()
+    private val newRealTipShop = application.newTipShop
+    private val openedScreens = mutableListOf<ActivityScenario<MainActivity>>()
+
+    @After
+    fun tearDown() {
+        openedScreens.forEach { it.close() }
+        application.newTipShop = newRealTipShop
+    }
 
     @Test
     fun shouldShowAButtonWithThePriceFromGooglePlayForEachTip() {
         // Arrange
-        val googlePlay = FakeGooglePlay(offers = OFFERS, resultOfBuying = TipResult.Completed)
+        val googlePlay = FakeGooglePlay(offers = OFFERS, paymentMethod = FakeGooglePlay.PaymentMethod.Card)
 
         // Act
-        showMainScreen(googlePlay)
+        openMainScreen(googlePlay)
 
         // Assert
+        waitUntilShown(tipLabel(OFFERS.first().formattedPrice))
         OFFERS.forEach { composeTestRule.onNodeWithText(tipLabel(it.formattedPrice)).performScrollTo().assertExists() }
     }
 
     @Test
-    fun shouldBuyTheChosenTipAndThankTheUserWhenThePaymentGoesThrough() {
+    fun shouldShowOnlyTheTipsThatGooglePlayOffers() {
         // Arrange
-        val googlePlay = FakeGooglePlay(offers = OFFERS, resultOfBuying = TipResult.Completed)
-        showMainScreen(googlePlay)
+        val offered = listOf(OFFERS[0], OFFERS[2])
+        val googlePlay = FakeGooglePlay(offers = offered, paymentMethod = FakeGooglePlay.PaymentMethod.Card)
 
         // Act
-        composeTestRule.onNodeWithText(tipLabel("¥500")).performScrollTo().performClick()
+        openMainScreen(googlePlay)
 
         // Assert
-        composeTestRule.waitUntilAtLeastOneExists(hasText(context.getString(R.string.support_thanks)))
-        assertEquals(expected = listOf(Tip.Medium), actual = googlePlay.boughtTips)
-    }
-
-    @Test
-    fun shouldTellTheUserThatTheTipGoesThroughLaterWhenThePaymentIsPending() {
-        // Arrange
-        val googlePlay = FakeGooglePlay(offers = OFFERS, resultOfBuying = TipResult.Pending)
-        showMainScreen(googlePlay)
-
-        // Act
-        composeTestRule.onNodeWithText(tipLabel("¥100")).performScrollTo().performClick()
-
-        // Assert
-        composeTestRule.waitUntilAtLeastOneExists(hasText(context.getString(R.string.support_pending)))
-        composeTestRule.onNodeWithText(context.getString(R.string.support_thanks)).assertDoesNotExist()
+        waitUntilShown(tipLabel(offered.first().formattedPrice))
+        offered.forEach { composeTestRule.onNodeWithText(tipLabel(it.formattedPrice)).performScrollTo().assertExists() }
+        composeTestRule.onNodeWithText(tipLabel(OFFERS[1].formattedPrice)).assertDoesNotExist()
     }
 
     @Test
     fun shouldTellTheUserThatTipsAreUnavailableWhenGooglePlayOffersNone() {
         // Arrange
-        val googlePlay = FakeGooglePlay(offers = emptyList(), resultOfBuying = TipResult.Completed)
+        val googlePlay = FakeGooglePlay(offers = emptyList(), paymentMethod = FakeGooglePlay.PaymentMethod.Card)
 
         // Act
-        showMainScreen(googlePlay)
+        openMainScreen(googlePlay)
 
         // Assert
-        composeTestRule.waitUntilAtLeastOneExists(hasText(context.getString(R.string.support_unavailable)))
+        waitUntilShown(application.getString(R.string.support_unavailable))
         OFFERS.forEach { composeTestRule.onNodeWithText(tipLabel(it.formattedPrice)).assertDoesNotExist() }
     }
 
-    private fun showMainScreen(googlePlay: FakeGooglePlay) {
-        val supportViewModel = SupportViewModel(tipShop = googlePlay)
-        composeTestRule.setContent { MainScreen(supportViewModel = supportViewModel) }
-        composeTestRule.waitUntilAtLeastOneExists(hasText(context.getString(R.string.support_title)))
+    @Test
+    fun shouldShowNeitherThanksNorAPendingPaymentBeforeTheUserTips() {
+        // Arrange
+        val googlePlay = FakeGooglePlay(offers = OFFERS, paymentMethod = FakeGooglePlay.PaymentMethod.Card)
+
+        // Act
+        openMainScreen(googlePlay)
+
+        // Assert
+        waitUntilShown(tipLabel(OFFERS.first().formattedPrice))
+        composeTestRule.onNodeWithText(application.getString(R.string.support_thanks)).assertDoesNotExist()
+        composeTestRule.onNodeWithText(application.getString(R.string.support_pending)).assertDoesNotExist()
     }
 
-    private fun tipLabel(formattedPrice: String): String = context.getString(R.string.support_tip, formattedPrice)
+    @Test
+    fun shouldThankTheUserWhenAPendingPaymentIsCompleteWhileDjMiniIsOpen() {
+        // Arrange
+        val googlePlay = FakeGooglePlay(offers = OFFERS, paymentMethod = FakeGooglePlay.PaymentMethod.ConvenienceStore)
+        openMainScreen(googlePlay)
+        chooseTip(formattedPrice = "¥100")
+        waitUntilShown(application.getString(R.string.support_pending))
 
-    private class FakeGooglePlay(
-        private val offers: List<TipOffer>,
-        private val resultOfBuying: TipResult,
-    ) : TipShop {
-        private val pendingResults = Channel<TipResult>(Channel.UNLIMITED)
-        val boughtTips = mutableListOf<Tip>()
+        // Act
+        googlePlay.payAtConvenienceStore()
 
-        override val results: Flow<TipResult> = pendingResults.receiveAsFlow()
-
-        override suspend fun offers(): List<TipOffer> = offers
-
-        override fun buy(
-            activity: Activity,
-            tip: Tip,
-        ) {
-            boughtTips += tip
-            pendingResults.trySend(resultOfBuying)
-        }
-
-        override fun close() = Unit
+        // Assert
+        waitUntilShown(application.getString(R.string.support_thanks))
+        composeTestRule.onNodeWithText(application.getString(R.string.support_pending)).assertDoesNotExist()
     }
+
+    @Test
+    fun shouldStillTellTheUserThatTheTipGoesThroughLaterOnOpeningDjMiniAgainBeforeThePaymentIsComplete() {
+        // Arrange
+        val googlePlay = FakeGooglePlay(offers = OFFERS, paymentMethod = FakeGooglePlay.PaymentMethod.ConvenienceStore)
+        val screenWhereTheTipWasChosen = openMainScreen(googlePlay)
+        chooseTip(formattedPrice = "¥500")
+        waitUntilShown(application.getString(R.string.support_pending))
+        closeMainScreen(screenWhereTheTipWasChosen)
+
+        // Act
+        openMainScreen(googlePlay)
+
+        // Assert
+        waitUntilShown(application.getString(R.string.support_pending))
+        composeTestRule.onNodeWithText(application.getString(R.string.support_thanks)).assertDoesNotExist()
+    }
+
+    @Test
+    fun shouldLetTheUserTipAgainAfterATipGoesThrough() {
+        // Arrange
+        val googlePlay = FakeGooglePlay(offers = OFFERS, paymentMethod = FakeGooglePlay.PaymentMethod.Card)
+        openMainScreen(googlePlay)
+        chooseTip(formattedPrice = "¥100")
+        waitUntilShown(application.getString(R.string.support_thanks))
+        val secondTipButton = composeTestRule.onNodeWithText(tipLabel("¥1,000")).performScrollTo()
+
+        // Act
+        secondTipButton.performClick()
+
+        // Assert
+        assertEquals(expected = listOf(Tip.Small, Tip.Large), actual = googlePlay.boughtTips)
+    }
+
+    private fun openMainScreen(googlePlay: FakeGooglePlay): ActivityScenario<MainActivity> {
+        application.newTipShop = googlePlay::connect
+        val screen = ActivityScenario.launch(MainActivity::class.java)
+        openedScreens += screen
+        return screen
+    }
+
+    private fun closeMainScreen(screen: ActivityScenario<MainActivity>) {
+        openedScreens -= screen
+        screen.close()
+    }
+
+    private fun chooseTip(formattedPrice: String) {
+        waitUntilShown(tipLabel(formattedPrice))
+        composeTestRule.onNodeWithText(tipLabel(formattedPrice)).performScrollTo().performClick()
+    }
+
+    private fun waitUntilShown(text: String) =
+        composeTestRule.waitUntilAtLeastOneExists(hasText(text), timeoutMillis = 1.minutes.inWholeMilliseconds)
+
+    private fun tipLabel(formattedPrice: String): String = application.getString(R.string.support_tip, formattedPrice)
 
     private companion object {
         val OFFERS =

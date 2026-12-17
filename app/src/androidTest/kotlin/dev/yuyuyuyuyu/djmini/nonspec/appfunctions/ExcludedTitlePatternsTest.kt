@@ -121,6 +121,103 @@ class ExcludedTitlePatternsTest {
         }
 
     @Test
+    fun shouldSkipSongsWhoseTitlesContainTheExcludedTextInAnyLetterCaseAfterTheSongAskedFor() =
+        runBlocking {
+            // Arrange
+            val id = UUID.randomUUID()
+            val askedFor = "Tone 440 Hz $id"
+            val unexcluded = "Tone 445 Hz $id"
+            insertTaggedSong(title = askedFor, samples = tone(440.0))
+            insertTaggedSong(title = unexcluded, samples = tone(445.0))
+            insertTaggedSong(title = "Tone 442 Hz (tv size) $id", samples = tone(442.0))
+            insertTaggedSong(title = "Tone 447 Hz (TV SIZE) $id", samples = tone(447.0))
+            excludeTitlesContaining("TV Size")
+
+            // Act
+            executeAppFunction("playSong", "title" to askedFor)
+
+            // Assert
+            assertEquals(expected = listOf(askedFor, unexcluded), actual = playedTitlesAfterPlaybackEnds(atLeast = 2))
+        }
+
+    @Test
+    fun shouldSkipSongsWhoseTitlesContainAnyOfTheExcludedTextsAfterTheSongAskedFor() =
+        runBlocking {
+            // Arrange
+            val id = UUID.randomUUID()
+            val askedFor = "Tone 440 Hz $id"
+            val unexcluded = "Tone 445 Hz $id"
+            insertTaggedSong(title = askedFor, samples = tone(440.0))
+            insertTaggedSong(title = unexcluded, samples = tone(445.0))
+            insertTaggedSong(title = "Tone 442 Hz (TV Size) $id", samples = tone(442.0))
+            insertTaggedSong(title = "Tone 447 Hz (Instrumental) $id", samples = tone(447.0))
+            excludeTitlesContaining("TV Size")
+            excludeTitlesContaining("Instrumental")
+
+            // Act
+            executeAppFunction("playSong", "title" to askedFor)
+
+            // Assert
+            assertEquals(expected = listOf(askedFor, unexcluded), actual = playedTitlesAfterPlaybackEnds(atLeast = 2))
+        }
+
+    @Test
+    fun shouldStillSkipSongsWithExcludedTitlesAfterTheSongAskedForWhenItsOwnTitleContainsTheExcludedText() =
+        runBlocking {
+            // Arrange
+            val id = UUID.randomUUID()
+            val askedFor = "Tone 440 Hz (TV Size) $id"
+            val unexcluded = "Tone 445 Hz $id"
+            insertTaggedSong(title = askedFor, samples = tone(440.0))
+            insertTaggedSong(title = unexcluded, samples = tone(445.0))
+            insertTaggedSong(title = "Tone 442 Hz (TV Size) $id", samples = tone(442.0))
+            excludeTitlesContaining("TV Size")
+
+            // Act
+            executeAppFunction("playSong", "title" to askedFor)
+
+            // Assert
+            assertEquals(expected = listOf(askedFor, unexcluded), actual = playedTitlesAfterPlaybackEnds(atLeast = 2))
+        }
+
+    @Test
+    fun shouldStopAfterTheSongAskedForWhenTheTitleOfEveryOtherSongContainsTheExcludedText() =
+        runBlocking {
+            // Arrange
+            val id = UUID.randomUUID()
+            val askedFor = "Tone 440 Hz $id"
+            insertTaggedSong(title = askedFor, samples = tone(440.0))
+            insertTaggedSong(title = "Tone 442 Hz (TV Size) $id", samples = tone(442.0))
+            insertTaggedSong(title = "Tone 445 Hz (TV Size) $id", samples = tone(445.0))
+            excludeTitlesContaining("TV Size")
+
+            // Act
+            executeAppFunction("playSong", "title" to askedFor)
+
+            // Assert
+            assertEquals(expected = listOf(askedFor), actual = playedTitlesAfterPlaybackEnds(atLeast = 1))
+        }
+
+    @Test
+    fun shouldPlayASongAfterTheSongAskedForAgainAfterTheTextInItsTitleIsNoLongerExcluded() =
+        runBlocking {
+            // Arrange
+            val id = UUID.randomUUID()
+            val askedFor = "Tone 440 Hz $id"
+            val noLongerExcluded = "Tone 445 Hz (TV Size) $id"
+            insertTaggedSong(title = askedFor, samples = tone(440.0))
+            insertTaggedSong(title = noLongerExcluded, samples = tone(445.0))
+            excludeTitlesContaining("TV Size")
+            stopExcludingTitlesContaining("TV Size")
+
+            // Act
+            executeAppFunction("playSong", "title" to askedFor)
+
+            // Assert
+            assertEquals(expected = listOf(askedFor, noLongerExcluded), actual = playedTitlesAfterPlaybackEnds(atLeast = 2))
+        }
+
+    @Test
     fun shouldPlayEverySongByTheArtistExceptThoseWhoseTitlesContainTheExcludedTextAndThenStop() =
         runBlocking {
             // Arrange
@@ -324,6 +421,21 @@ class ExcludedTitlePatternsTest {
             while (controller.mediaItemCount < count) delay(100)
         }
     }
+
+    private suspend fun playedTitlesAfterPlaybackEnds(atLeast: Int): List<String> =
+        withMediaController { controller ->
+            withTimeout(5.minutes) {
+                while (controller.mediaItemCount < atLeast || controller.playbackState != Player.STATE_ENDED) delay(100)
+            }
+            delay(5.seconds)
+            List(controller.mediaItemCount) {
+                controller
+                    .getMediaItemAt(it)
+                    .mediaMetadata
+                    .title
+                    .toString()
+            }
+        }
 
     private fun insertTaggedSong(
         title: String,

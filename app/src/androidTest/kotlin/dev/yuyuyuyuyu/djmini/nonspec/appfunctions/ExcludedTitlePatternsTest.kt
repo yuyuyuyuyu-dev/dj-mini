@@ -1,7 +1,6 @@
 package dev.yuyuyuyuyu.djmini.nonspec.appfunctions
 
 import android.Manifest
-import android.content.ComponentName
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
@@ -25,7 +24,6 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
-import androidx.media3.session.SessionToken
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
@@ -33,13 +31,10 @@ import dev.yuyuyuyuyu.djmini.MainActivity
 import dev.yuyuyuyuyu.djmini.R
 import dev.yuyuyuyuyu.djmini.appfunctions.PlayedSong
 import dev.yuyuyuyuyu.djmini.music.ExcludedTitlePatterns
-import dev.yuyuyuyuyu.djmini.playback.PlaybackService
-import kotlinx.coroutines.Dispatchers
+import dev.yuyuyuyuyu.djmini.spec.appfunctions.withMediaController
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Rule
@@ -400,17 +395,6 @@ class ExcludedTitlePatternsTest {
         }
         return crc
     }
-
-    private suspend fun <T> withMediaController(block: suspend (MediaController) -> T): T =
-        withContext(Dispatchers.Main) {
-            val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
-            val controller = MediaController.Builder(context, token).buildAsync().await()
-            try {
-                block(controller)
-            } finally {
-                controller.release()
-            }
-        }
 
     private companion object {
         const val SAMPLE_RATE = 16_000

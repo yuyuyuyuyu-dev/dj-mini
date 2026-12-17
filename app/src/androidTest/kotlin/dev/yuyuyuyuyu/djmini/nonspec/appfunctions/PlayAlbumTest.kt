@@ -1,7 +1,6 @@
 package dev.yuyuyuyuyu.djmini.nonspec.appfunctions
 
 import android.Manifest
-import android.content.ComponentName
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
@@ -16,18 +15,14 @@ import androidx.appfunctions.ExecuteAppFunctionResponse
 import androidx.appfunctions.metadata.AppFunctionMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
-import androidx.media3.session.SessionToken
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import dev.yuyuyuyuyu.djmini.appfunctions.PlayedAlbum
-import dev.yuyuyuyuyu.djmini.playback.PlaybackService
 import dev.yuyuyuyuyu.djmini.spec.appfunctions.silentFlac
-import kotlinx.coroutines.Dispatchers
+import dev.yuyuyuyuyu.djmini.spec.appfunctions.withMediaController
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Rule
@@ -362,15 +357,4 @@ class PlayAlbumTest {
         resolver.openOutputStream(uri)!!.use { it.write(silentFlac(tags = mapOf("TITLE" to title) + tags)) }
         resolver.update(uri, ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) }, null, null)
     }
-
-    private suspend fun <T> withMediaController(block: suspend (MediaController) -> T): T =
-        withContext(Dispatchers.Main) {
-            val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
-            val controller = MediaController.Builder(context, token).buildAsync().await()
-            try {
-                block(controller)
-            } finally {
-                controller.release()
-            }
-        }
 }

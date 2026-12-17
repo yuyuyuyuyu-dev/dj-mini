@@ -11,12 +11,25 @@ import androidx.appfunctions.AppFunctionSearchSpec
 import androidx.appfunctions.ExecuteAppFunctionRequest
 import androidx.appfunctions.ExecuteAppFunctionResponse
 import androidx.appfunctions.metadata.AppFunctionMetadata
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.media3.common.Player
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
+import dev.yuyuyuyuyu.djmini.MainActivity
+import dev.yuyuyuyuyu.djmini.R
 import dev.yuyuyuyuyu.djmini.appfunctions.PlayedSong
+import dev.yuyuyuyuyu.djmini.music.ExcludedTitlePatterns
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -32,10 +45,14 @@ import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
+@OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class PlaySongTest {
-    @get:Rule
+    @get:Rule(order = 0)
     val grantPermissionRule: GrantPermissionRule = GrantPermissionRule.grant(Manifest.permission.READ_MEDIA_AUDIO)
+
+    @get:Rule(order = 1)
+    val composeTestRule = createAndroidComposeRule<MainActivity>()
 
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private val insertedSongs = mutableListOf<Uri>()
@@ -45,6 +62,8 @@ class PlaySongTest {
         runBlocking {
             withMediaController { it.stop() }
             insertedSongs.forEach { context.contentResolver.delete(it, null, null) }
+            val excludedTitlePatterns = ExcludedTitlePatterns(context)
+            excludedTitlePatterns.all.first().forEach { excludedTitlePatterns.remove(it) }
         }
 
     @Test
@@ -58,17 +77,7 @@ class PlaySongTest {
             insertSong(title = others[0], frequency = 445.0)
             insertSong(title = others[1], frequency = 450.0)
             val manager = AppFunctionManager.getInstance(context)!!
-            val playSong = awaitPlaySongRegistered(manager)
-            val request =
-                ExecuteAppFunctionRequest(
-                    targetPackageName = context.packageName,
-                    functionIdentifier = playSong.id,
-                    functionParameters =
-                        AppFunctionData
-                            .Builder(playSong.parameters, playSong.components)
-                            .setString("title", askedFor)
-                            .build(),
-                )
+            val request = playSongRequest(playSong = awaitPlaySongRegistered(manager), title = askedFor)
 
             // Act
             val response = manager.executeAppFunction(request)
@@ -86,6 +95,63 @@ class PlaySongTest {
                 assertEquals(expected = Player.STATE_ENDED, actual = controller.playbackState)
             }
         }
+
+    @Test
+    fun shouldSkipSongsWhoseTitlesContainTheTextSetToSkipAfterTheSongThatIsAskedFor() =
+        runBlocking {
+            // Arrange
+            val id = UUID.randomUUID()
+            val askedFor = "Tone 440 Hz $id"
+            val unskipped = listOf("Tone 445 Hz $id", "Tone 450 Hz $id")
+            insertSong(title = askedFor, frequency = 440.0)
+            insertSong(title = unskipped[0], frequency = 445.0)
+            insertSong(title = unskipped[1], frequency = 450.0)
+            insertSong(title = "Tone 442 Hz (TV Size) $id", frequency = 442.0)
+            insertSong(title = "Tone 447 Hz (TV Size) $id", frequency = 447.0)
+            skipTitlesContaining("TV Size")
+            val manager = AppFunctionManager.getInstance(context)!!
+            val request = playSongRequest(playSong = awaitPlaySongRegistered(manager), title = askedFor)
+
+            // Act
+            val response = manager.executeAppFunction(request)
+
+            // Assert
+            assertEquals(expected = askedFor, actual = response.playedSong().title)
+            withMediaController { controller ->
+                withTimeout(5.minutes) {
+                    while (controller.mediaItemCount < 1 + unskipped.size || controller.playbackState != Player.STATE_ENDED) delay(100)
+                }
+                delay(5.seconds)
+                val playedTitles = List(controller.mediaItemCount) { controller.getMediaItemAt(it).mediaMetadata.title.toString() }
+                assertEquals(expected = askedFor, actual = playedTitles.first())
+                assertEquals(expected = unskipped.sorted(), actual = playedTitles.drop(1).sorted())
+                assertEquals(expected = Player.STATE_ENDED, actual = controller.playbackState)
+            }
+        }
+
+    private fun skipTitlesContaining(text: String) {
+        val label = context.getString(R.string.excluded_title_pattern_label)
+        composeTestRule.waitUntilAtLeastOneExists(hasText(label) and hasSetTextAction(), timeoutMillis = 1.minutes.inWholeMilliseconds)
+        composeTestRule.onNodeWithText(label).performScrollTo().performTextInput(text)
+        composeTestRule.onNodeWithText(context.getString(R.string.excluded_title_pattern_add)).performClick()
+        composeTestRule.waitUntilAtLeastOneExists(
+            hasContentDescription(context.getString(R.string.excluded_title_pattern_remove_description, text)),
+        )
+    }
+
+    private fun playSongRequest(
+        playSong: AppFunctionMetadata,
+        title: String,
+    ): ExecuteAppFunctionRequest =
+        ExecuteAppFunctionRequest(
+            targetPackageName = context.packageName,
+            functionIdentifier = playSong.id,
+            functionParameters =
+                AppFunctionData
+                    .Builder(playSong.parameters, playSong.components)
+                    .setString("title", title)
+                    .build(),
+        )
 
     private suspend fun awaitPlaySongRegistered(manager: AppFunctionManager): AppFunctionMetadata =
         withTimeout(1.minutes) {

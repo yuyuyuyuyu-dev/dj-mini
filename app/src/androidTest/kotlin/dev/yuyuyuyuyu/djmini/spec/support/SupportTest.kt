@@ -37,7 +37,7 @@ class SupportTest {
     }
 
     @Test
-    fun shouldBuyTheChosenTipThroughGooglePlayAndThankTheUserOnceThePaymentGoesThrough() {
+    fun shouldLetTheUserSupportDevelopment() {
         // Arrange
         val googlePlay = FakeGooglePlay(offers = OFFERS, paymentMethod = FakeGooglePlay.PaymentMethod.Card)
         openMainScreen(googlePlay)
@@ -52,23 +52,7 @@ class SupportTest {
     }
 
     @Test
-    fun shouldTellTheUserThatTheTipGoesThroughOnceThePaymentIsCompleteWhenThePaymentIsPending() {
-        // Arrange
-        val googlePlay = FakeGooglePlay(offers = OFFERS, paymentMethod = FakeGooglePlay.PaymentMethod.ConvenienceStore)
-        openMainScreen(googlePlay)
-        val tipButton = composeTestRule.onNodeWithText(tipLabel("¥100")).performScrollTo()
-
-        // Act
-        tipButton.performClick()
-
-        // Assert
-        composeTestRule.waitUntilAtLeastOneExists(hasText(application.getString(R.string.support_pending)))
-        composeTestRule.onNodeWithText(application.getString(R.string.support_thanks)).assertDoesNotExist()
-        assertEquals(expected = listOf(Tip.Small), actual = googlePlay.boughtTips)
-    }
-
-    @Test
-    fun shouldThankTheUserOnOpeningDjMiniAfterAPendingPaymentIsCompleteWhileDjMiniIsClosed() {
+    fun shouldSupportPaymentMethodsThatCanBePending() {
         // Arrange
         val googlePlay = FakeGooglePlay(offers = OFFERS, paymentMethod = FakeGooglePlay.PaymentMethod.ConvenienceStore)
         val screenWhereTheTipWasChosen = openMainScreen(googlePlay)

@@ -97,7 +97,7 @@ class SupportTest {
         // Arrange
         val googlePlay = FakeGooglePlay(offers = OFFERS, paymentMethod = FakeGooglePlay.PaymentMethod.ConvenienceStore)
         openMainScreen(googlePlay)
-        waitUntilShown(tipLabel("$1.00"))
+        waitUntilTipCanBeChosen(formattedPrice = "$1.00")
         val tipButton = composeTestRule.onNodeWithText(tipLabel("$1.00")).performScrollTo()
 
         // Act
@@ -171,8 +171,16 @@ class SupportTest {
     }
 
     private fun chooseTip(formattedPrice: String) {
-        waitUntilShown(tipLabel(formattedPrice))
+        waitUntilTipCanBeChosen(formattedPrice = formattedPrice)
         composeTestRule.onNodeWithText(tipLabel(formattedPrice)).performScrollTo().performClick()
+    }
+
+    private fun waitUntilTipCanBeChosen(formattedPrice: String) {
+        waitUntilShown(tipLabel(formattedPrice))
+        composeTestRule.waitUntilDoesNotExist(
+            hasText(application.getString(R.string.gemini_availability_checking)),
+            timeoutMillis = 1.minutes.inWholeMilliseconds,
+        )
     }
 
     private fun waitUntilShown(text: String) =

@@ -80,6 +80,10 @@ class SupportTest {
             hasText(tipLabel(OFFERS.first().formattedPrice)),
             timeoutMillis = 1.minutes.inWholeMilliseconds,
         )
+        composeTestRule.waitUntilDoesNotExist(
+            hasText(application.getString(R.string.gemini_availability_checking)),
+            timeoutMillis = 1.minutes.inWholeMilliseconds,
+        )
         return screen
     }
 

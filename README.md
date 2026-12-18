@@ -10,7 +10,7 @@ A music player for Android that Gemini can use to play the music files saved on 
 [![Android](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Fyuyuyuyuyu-dev%2Fdj-mini%2Fmain%2Fapp%2Fbuild.gradle.kts&search=minSdk%20%3D%20(%5Cd%2B)&replace=API%20%241%2B&label=Android&logo=android)](https://developer.android.com/about/versions)
 [![Kotlin](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fyuyuyuyuyu-dev%2Fdj-mini%2Fmain%2Fgradle%2Flibs.versions.toml&query=%24.versions.kotlin&label=Kotlin&logo=kotlin)](https://kotlinlang.org)
 [![Renovate](https://img.shields.io/badge/renovate-enabled-brightgreen?logo=renovate)](https://renovatebot.com)
-[![ktlint](https://img.shields.io/badge/code%20style-ktlint-FF4081)](https://pinterest.github.io/ktlint/)
+[![ktlint](https://img.shields.io/badge/code%20style-ktlint-FF4081)](https://ktlint.github.io/ktlint/)
 [![Biome](https://img.shields.io/badge/Checked_with-Biome-60a5fa?logo=biome)](https://biomejs.dev)
 
 ## Table of contents

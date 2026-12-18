@@ -210,9 +210,9 @@ fun MainScreenPreview() {
                     offers =
                         TipOffers.Available(
                             listOf(
-                                TipOffer(tip = Tip.Small, formattedPrice = "$0.99"),
-                                TipOffer(tip = Tip.Medium, formattedPrice = "$2.99"),
-                                TipOffer(tip = Tip.Large, formattedPrice = "$9.99"),
+                                TipOffer(tip = Tip.Small, formattedPrice = "$1.00"),
+                                TipOffer(tip = Tip.Medium, formattedPrice = "$3.00"),
+                                TipOffer(tip = Tip.Large, formattedPrice = "$5.00"),
                             ),
                         ),
                     lastResult = null,

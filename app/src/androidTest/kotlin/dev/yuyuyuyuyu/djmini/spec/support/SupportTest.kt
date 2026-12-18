@@ -41,7 +41,7 @@ class SupportTest {
         // Arrange
         val googlePlay = FakeGooglePlay(offers = OFFERS, paymentMethod = FakeGooglePlay.PaymentMethod.Card)
         openMainScreen(googlePlay)
-        val tipButton = composeTestRule.onNodeWithText(tipLabel("¥500")).performScrollTo()
+        val tipButton = composeTestRule.onNodeWithText(tipLabel("$3.00")).performScrollTo()
 
         // Act
         tipButton.performClick()
@@ -56,7 +56,7 @@ class SupportTest {
         // Arrange
         val googlePlay = FakeGooglePlay(offers = OFFERS, paymentMethod = FakeGooglePlay.PaymentMethod.ConvenienceStore)
         val screenWhereTheTipWasChosen = openMainScreen(googlePlay)
-        composeTestRule.onNodeWithText(tipLabel("¥1,000")).performScrollTo().performClick()
+        composeTestRule.onNodeWithText(tipLabel("$5.00")).performScrollTo().performClick()
         composeTestRule.waitUntilAtLeastOneExists(hasText(application.getString(R.string.support_pending)))
         closeMainScreen(screenWhereTheTipWasChosen)
         googlePlay.payAtConvenienceStore()
@@ -93,9 +93,9 @@ class SupportTest {
     private companion object {
         val OFFERS =
             listOf(
-                TipOffer(tip = Tip.Small, formattedPrice = "¥100"),
-                TipOffer(tip = Tip.Medium, formattedPrice = "¥500"),
-                TipOffer(tip = Tip.Large, formattedPrice = "¥1,000"),
+                TipOffer(tip = Tip.Small, formattedPrice = "$1.00"),
+                TipOffer(tip = Tip.Medium, formattedPrice = "$3.00"),
+                TipOffer(tip = Tip.Large, formattedPrice = "$5.00"),
             )
     }
 }

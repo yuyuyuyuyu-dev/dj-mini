@@ -97,8 +97,8 @@ class SupportTest {
         // Arrange
         val googlePlay = FakeGooglePlay(offers = OFFERS, paymentMethod = FakeGooglePlay.PaymentMethod.ConvenienceStore)
         openMainScreen(googlePlay)
-        waitUntilShown(tipLabel("¥100"))
-        val tipButton = composeTestRule.onNodeWithText(tipLabel("¥100")).performScrollTo()
+        waitUntilShown(tipLabel("$1.00"))
+        val tipButton = composeTestRule.onNodeWithText(tipLabel("$1.00")).performScrollTo()
 
         // Act
         tipButton.performClick()
@@ -114,7 +114,7 @@ class SupportTest {
         // Arrange
         val googlePlay = FakeGooglePlay(offers = OFFERS, paymentMethod = FakeGooglePlay.PaymentMethod.ConvenienceStore)
         openMainScreen(googlePlay)
-        chooseTip(formattedPrice = "¥100")
+        chooseTip(formattedPrice = "$1.00")
         waitUntilShown(application.getString(R.string.support_pending))
 
         // Act
@@ -130,7 +130,7 @@ class SupportTest {
         // Arrange
         val googlePlay = FakeGooglePlay(offers = OFFERS, paymentMethod = FakeGooglePlay.PaymentMethod.ConvenienceStore)
         val screenWhereTheTipWasChosen = openMainScreen(googlePlay)
-        chooseTip(formattedPrice = "¥500")
+        chooseTip(formattedPrice = "$3.00")
         waitUntilShown(application.getString(R.string.support_pending))
         closeMainScreen(screenWhereTheTipWasChosen)
 
@@ -147,9 +147,9 @@ class SupportTest {
         // Arrange
         val googlePlay = FakeGooglePlay(offers = OFFERS, paymentMethod = FakeGooglePlay.PaymentMethod.Card)
         openMainScreen(googlePlay)
-        chooseTip(formattedPrice = "¥100")
+        chooseTip(formattedPrice = "$1.00")
         waitUntilShown(application.getString(R.string.support_thanks))
-        val secondTipButton = composeTestRule.onNodeWithText(tipLabel("¥1,000")).performScrollTo()
+        val secondTipButton = composeTestRule.onNodeWithText(tipLabel("$5.00")).performScrollTo()
 
         // Act
         secondTipButton.performClick()
@@ -183,9 +183,9 @@ class SupportTest {
     private companion object {
         val OFFERS =
             listOf(
-                TipOffer(tip = Tip.Small, formattedPrice = "¥100"),
-                TipOffer(tip = Tip.Medium, formattedPrice = "¥500"),
-                TipOffer(tip = Tip.Large, formattedPrice = "¥1,000"),
+                TipOffer(tip = Tip.Small, formattedPrice = "$1.00"),
+                TipOffer(tip = Tip.Medium, formattedPrice = "$3.00"),
+                TipOffer(tip = Tip.Large, formattedPrice = "$5.00"),
             )
     }
 }

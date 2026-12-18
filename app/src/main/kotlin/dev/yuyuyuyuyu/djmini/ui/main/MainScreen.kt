@@ -28,10 +28,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.yuyuyuyuyu.djmini.DjMiniApplication
 import dev.yuyuyuyuyu.djmini.R
 import dev.yuyuyuyuyu.djmini.data.DefaultDataRepository
 import dev.yuyuyuyuyu.djmini.music.ExcludedTitlePatterns
-import dev.yuyuyuyuyu.djmini.support.PlayTipShop
 import dev.yuyuyuyuyu.djmini.support.Tip
 import dev.yuyuyuyuyu.djmini.support.TipOffer
 import dev.yuyuyuyuyu.mycomposables.MyMaterialDynamicTheme
@@ -42,7 +42,8 @@ fun MainScreen(
     viewModel: MainScreenViewModel = viewModel { MainScreenViewModel(DefaultDataRepository()) },
     excludedTitlePatternsViewModel: ExcludedTitlePatternsViewModel =
         viewModel { ExcludedTitlePatternsViewModel(ExcludedTitlePatterns(checkNotNull(this[APPLICATION_KEY]))) },
-    supportViewModel: SupportViewModel = viewModel { SupportViewModel(PlayTipShop(checkNotNull(this[APPLICATION_KEY]))) },
+    supportViewModel: SupportViewModel =
+        viewModel { SupportViewModel(tipShop = (checkNotNull(this[APPLICATION_KEY]) as DjMiniApplication).newTipShop()) },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     when (val state = uiState) {
@@ -209,9 +210,9 @@ fun MainScreenPreview() {
                     offers =
                         TipOffers.Available(
                             listOf(
-                                TipOffer(tip = Tip.Small, formattedPrice = "$0.99"),
-                                TipOffer(tip = Tip.Medium, formattedPrice = "$2.99"),
-                                TipOffer(tip = Tip.Large, formattedPrice = "$9.99"),
+                                TipOffer(tip = Tip.Small, formattedPrice = "$1.00"),
+                                TipOffer(tip = Tip.Medium, formattedPrice = "$3.00"),
+                                TipOffer(tip = Tip.Large, formattedPrice = "$5.00"),
                             ),
                         ),
                     lastResult = null,

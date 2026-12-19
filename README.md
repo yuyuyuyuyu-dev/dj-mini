@@ -45,8 +45,6 @@ To keep versions you do not want, such as "TV Size" ones, from playing after the
 
 Gemini uses DJ Mini through [AppFunctions](https://developer.android.com/ai/appfunctions).
 
-If you enjoy DJ Mini, you can leave a tip through Google Play to support its development.
-
 ## How to use it
 
 TODO: DJ Mini is not on Google Play yet. Write how to get and use it once it is.

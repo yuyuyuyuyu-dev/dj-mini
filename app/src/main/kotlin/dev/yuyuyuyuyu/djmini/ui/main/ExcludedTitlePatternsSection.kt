@@ -5,29 +5,40 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldLabelPosition
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -41,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.yuyuyuyuyu.djmini.R
+import kotlinx.coroutines.flow.collectLatest
 
 @Composable
 internal fun ExcludedTitlePatternsSection(
@@ -77,41 +89,82 @@ internal fun ExcludedTitlePatternsSection(
     }
 }
 
+private val NewPatternTextStyle =
+    TextStyle(
+        fontSize = 15.sp,
+        lineHeight = 22.sp,
+        textDirection = TextDirection.Content,
+    )
+
 @Composable
 private fun NewExcludedTitlePatternForm(onAddPattern: (String) -> Unit) {
-    var newPattern by rememberSaveable { mutableStateOf("") }
+    val newPattern = rememberTextFieldState()
+    val wholeForm = remember { BringIntoViewRequester() }
+    var fieldFocused by remember { mutableStateOf(false) }
+    val keyboardInsets = WindowInsets.ime
+    val density = LocalDensity.current
+    LaunchedEffect(fieldFocused) {
+        if (fieldFocused) {
+            snapshotFlow { keyboardInsets.getBottom(density) }.collectLatest { wholeForm.bringIntoView() }
+        }
+    }
     val addNewPattern = {
-        if (newPattern.isNotBlank()) {
-            onAddPattern(newPattern)
-            newPattern = ""
+        val text = newPattern.text.toString()
+        if (text.isNotBlank()) {
+            onAddPattern(text)
+            newPattern.clearText()
         }
     }
     Row(
-        modifier = Modifier.padding(top = 8.dp),
+        modifier =
+            Modifier
+                .padding(top = 8.dp)
+                .bringIntoViewRequester(wholeForm),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.Bottom,
     ) {
         OutlinedTextField(
-            value = newPattern,
-            onValueChange = { newPattern = it },
-            modifier = Modifier.weight(1f),
-            textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
+            state = newPattern,
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .onFocusChanged { fieldFocused = it.isFocused },
+            textStyle = NewPatternTextStyle,
+            labelPosition = TextFieldLabelPosition.Above(),
             label = { Text(stringResource(R.string.excluded_title_pattern_label)) },
-            singleLine = true,
-            shape = RoundedCornerShape(12.dp),
+            placeholder = {
+                Text(
+                    text = stringResource(R.string.excluded_title_pattern_placeholder),
+                    style = NewPatternTextStyle,
+                )
+            },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { addNewPattern() }),
+            onKeyboardAction = { addNewPattern() },
+            lineLimits = TextFieldLineLimits.SingleLine,
+            shape = RoundedCornerShape(12.dp),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
         )
-        Button(
+        AddPatternButton(
             onClick = addNewPattern,
-            modifier = Modifier.heightIn(min = 48.dp),
-            enabled = newPattern.isNotBlank(),
-        ) {
-            Text(
-                text = stringResource(R.string.excluded_title_pattern_add),
-                style = ButtonLabelStyle,
-            )
-        }
+            enabled = newPattern.text.isNotBlank(),
+        )
+    }
+}
+
+@Composable
+private fun AddPatternButton(
+    onClick: () -> Unit,
+    enabled: Boolean,
+) {
+    Button(
+        onClick = onClick,
+        modifier = Modifier.heightIn(min = 48.dp),
+        enabled = enabled,
+    ) {
+        Text(
+            text = stringResource(R.string.excluded_title_pattern_add),
+            style = ButtonLabelStyle,
+        )
     }
 }
 

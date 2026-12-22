@@ -361,8 +361,11 @@ class ExcludedTitlePatternsTest {
         val label = context.getString(R.string.excluded_title_pattern_label)
         composeTestRule.waitUntilAtLeastOneExists(hasText(label) and hasSetTextAction(), timeoutMillis = 1.minutes.inWholeMilliseconds)
         composeTestRule.onNodeWithText(label).performScrollTo().performTextInput(text)
-        composeTestRule.onNodeWithText(context.getString(R.string.excluded_title_pattern_add)).performClick()
-        composeTestRule.waitUntilAtLeastOneExists(hasContentDescription(removeDescription(text)))
+        composeTestRule.onNodeWithText(context.getString(R.string.excluded_title_pattern_add)).performScrollTo().performClick()
+        composeTestRule.waitUntilAtLeastOneExists(
+            hasContentDescription(removeDescription(text)),
+            timeoutMillis = 5.seconds.inWholeMilliseconds,
+        )
     }
 
     private fun stopExcludingTitlesContaining(text: String) {

@@ -169,10 +169,14 @@ abstract class AwaitPlayServicesUpdate : DefaultTask() {
     fun await() {
         val versionAtBoot = playServicesVersion()
         val deadline = TimeSource.Monotonic.markNow() + 30.minutes
+        var nextUpdateCheck = TimeSource.Monotonic.markNow() + 5.minutes
         while (playServicesVersion() == versionAtBoot) {
             if (deadline.hasPassedNow()) {
-                logger.lifecycle("No update to Google Play services in 30 minutes, so $versionAtBoot is taken as the latest.")
-                return
+                throw GradleException("The Play Store did not update Google Play services in 30 minutes: $versionAtBoot")
+            }
+            if (nextUpdateCheck.hasPassedNow()) {
+                makePlayStoreCheckForUpdates()
+                nextUpdateCheck = TimeSource.Monotonic.markNow() + 5.minutes
             }
             Thread.sleep(10.seconds.inWholeMilliseconds)
         }
@@ -180,16 +184,24 @@ abstract class AwaitPlayServicesUpdate : DefaultTask() {
         Thread.sleep(2.minutes.inWholeMilliseconds)
     }
 
-    private fun playServicesVersion(): String {
-        val output = ByteArrayOutputStream()
-        execOperations.exec {
-            commandLine(adb.get().asFile, "shell", "pm", "list", "packages", "--show-versioncode", "com.google.android.gms")
-            standardOutput = output
-        }
-        return output
-            .toString()
+    private fun makePlayStoreCheckForUpdates() {
+        logger.lifecycle("No update to Google Play services yet, so the Play Store is reset to make it check again.")
+        adbShell("pm", "clear", "com.android.vending")
+        adbShell("am", "start", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-p", "com.android.vending")
+    }
+
+    private fun playServicesVersion(): String =
+        adbShell("pm", "list", "packages", "--show-versioncode", "com.google.android.gms")
             .lines()
             .single { it.startsWith("package:com.google.android.gms ") }
             .trim()
+
+    private fun adbShell(vararg command: String): String {
+        val output = ByteArrayOutputStream()
+        execOperations.exec {
+            commandLine(adb.get().asFile, "shell", *command)
+            standardOutput = output
+        }
+        return output.toString()
     }
 }

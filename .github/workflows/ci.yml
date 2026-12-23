@@ -118,7 +118,7 @@ jobs:
     steps:
       - name: Name the snapshot after this week
         id: cache-key
-        run: echo "key=emulator-36.1-google_apis_playstore-x86_64-$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+        run: echo "key=emulator-36.1-google_apis_playstore-x86_64-play-services-updated-$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
 
       - name: Look for this week's snapshot
         id: cached-snapshot

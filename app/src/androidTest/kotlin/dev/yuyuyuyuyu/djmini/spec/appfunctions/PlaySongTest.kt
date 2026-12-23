@@ -17,7 +17,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.media3.common.Player
@@ -133,7 +133,7 @@ class PlaySongTest {
         val label = context.getString(R.string.excluded_title_pattern_label)
         composeTestRule.waitUntilAtLeastOneExists(hasText(label) and hasSetTextAction(), timeoutMillis = 1.minutes.inWholeMilliseconds)
         composeTestRule.onNodeWithText(label).performScrollTo().performTextInput(text)
-        composeTestRule.onNodeWithText(label).performImeAction()
+        composeTestRule.onNodeWithText(context.getString(R.string.excluded_title_pattern_add)).performClick()
         composeTestRule.waitUntilAtLeastOneExists(
             hasContentDescription(context.getString(R.string.excluded_title_pattern_remove_description, text)),
         )

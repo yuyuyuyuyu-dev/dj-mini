@@ -1,7 +1,10 @@
 package dev.yuyuyuyuyu.djmini.nonspec.licenses
 
 import android.content.Context
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -45,9 +48,15 @@ class OpenSourceLicensesTest {
         link.performClick()
 
         // Assert
-        composeTestRule.waitUntilAtLeastOneExists(hasScrollToNodeAction(), timeoutMillis = 5.seconds.inWholeMilliseconds)
-        composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Compose Material3 Components"))
+        val libraryList = hasScrollToNodeAction() and hasLibraries()
+        composeTestRule.waitUntilAtLeastOneExists(libraryList, timeoutMillis = 5.seconds.inWholeMilliseconds)
+        composeTestRule.onNode(libraryList).performScrollToNode(hasText("Compose Material3 Components"))
     }
+
+    private fun hasLibraries() =
+        SemanticsMatcher("has libraries") { node ->
+            node.config.getOrNull(SemanticsProperties.CollectionInfo)?.rowCount != 0
+        }
 
     private fun linkLabel(): String = context.getString(R.string.open_source_licenses_title)
 }

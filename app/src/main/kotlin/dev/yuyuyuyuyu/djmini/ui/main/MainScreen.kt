@@ -2,6 +2,7 @@ package dev.yuyuyuyuyu.djmini.ui.main
 
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -30,6 +31,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -161,10 +164,12 @@ private fun ScrollingContent(
     onOpenOpenSourceLicenses: () -> Unit,
     content: @Composable () -> Unit,
 ) {
+    val focusManager = LocalFocusManager.current
     Column(
         modifier =
             Modifier
                 .fillMaxSize()
+                .pointerInput(focusManager) { detectTapGestures { focusManager.clearFocus() } }
                 .padding(contentPadding)
                 .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,

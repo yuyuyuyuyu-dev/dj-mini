@@ -37,4 +37,6 @@
     <string name="support_unavailable">Tips can\'t be left through Google Play right now.</string>
     <string name="support_pending">Your tip will go through once the payment is complete.</string>
     <string name="support_thanks">Thank you for your tip!</string>
+    <string name="open_source_licenses_title">Open-source licenses</string>
+    <string name="back">Back</string>
 </resources>

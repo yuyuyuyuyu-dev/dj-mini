@@ -5,6 +5,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 plugins {
+    alias(libs.plugins.aboutlibraries.android)
     alias(libs.plugins.android.application)
     alias(libs.plugins.androidx.room)
     alias(libs.plugins.compose.compiler)
@@ -156,6 +157,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)
 
     implementation(libs.google.play.billing.ktx)
+
+    implementation(libs.aboutlibraries.compose.m3)
 }
 
 abstract class AwaitPlayServicesUpdate : DefaultTask() {

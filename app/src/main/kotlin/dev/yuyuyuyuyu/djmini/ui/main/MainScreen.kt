@@ -18,10 +18,12 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -51,6 +53,7 @@ import dev.yuyuyuyuyu.djmini.ui.theme.WordmarkFontFamily
 
 @Composable
 fun MainScreen(
+    onOpenOpenSourceLicenses: () -> Unit,
     modifier: Modifier = Modifier,
     excludedTitlePatternsViewModel: ExcludedTitlePatternsViewModel =
         viewModel { ExcludedTitlePatternsViewModel(ExcludedTitlePatterns(checkNotNull(this[APPLICATION_KEY]))) },
@@ -76,6 +79,7 @@ fun MainScreen(
         onUseWallpaperColorsChange = wallpaperColorsViewModel::set,
         support = support,
         onTip = { tip -> activity?.let { supportViewModel.tip(activity = it, tip = tip) } },
+        onOpenOpenSourceLicenses = onOpenOpenSourceLicenses,
         modifier = modifier,
     )
 }
@@ -92,6 +96,7 @@ internal fun MainScreen(
     onUseWallpaperColorsChange: (Boolean) -> Unit,
     support: SupportUiState,
     onTip: (Tip) -> Unit,
+    onOpenOpenSourceLicenses: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -100,17 +105,26 @@ internal fun MainScreen(
     ) { innerPadding ->
         when (geminiAvailability) {
             GeminiAvailability.Unavailable -> {
-                GeminiUnavailableContent(contentPadding = innerPadding)
+                GeminiUnavailableContent(
+                    contentPadding = innerPadding,
+                    onOpenOpenSourceLicenses = onOpenOpenSourceLicenses,
+                )
             }
 
             GeminiAvailability.Checking -> {
-                ScrollingContent(contentPadding = innerPadding) {
+                ScrollingContent(
+                    contentPadding = innerPadding,
+                    onOpenOpenSourceLicenses = onOpenOpenSourceLicenses,
+                ) {
                     GeminiCheckingCard()
                 }
             }
 
             GeminiAvailability.Available -> {
-                ScrollingContent(contentPadding = innerPadding) {
+                ScrollingContent(
+                    contentPadding = innerPadding,
+                    onOpenOpenSourceLicenses = onOpenOpenSourceLicenses,
+                ) {
                     when (musicAccess) {
                         MusicAccess.NotGranted -> {
                             SetupCard(onRequestMusicAccess = onRequestMusicAccess)
@@ -143,6 +157,7 @@ internal fun MainScreen(
 @Composable
 private fun ScrollingContent(
     contentPadding: PaddingValues,
+    onOpenOpenSourceLicenses: () -> Unit,
     content: @Composable () -> Unit,
 ) {
     Column(
@@ -154,11 +169,15 @@ private fun ScrollingContent(
     ) {
         AppHeader()
         Column(
-            modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 32.dp),
+            modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             content()
         }
+        OpenSourceLicensesLink(
+            onClick = onOpenOpenSourceLicenses,
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+        )
     }
 }
 
@@ -186,7 +205,10 @@ private fun AppHeader() {
 }
 
 @Composable
-private fun GeminiUnavailableContent(contentPadding: PaddingValues) {
+private fun GeminiUnavailableContent(
+    contentPadding: PaddingValues,
+    onOpenOpenSourceLicenses: () -> Unit,
+) {
     BoxWithConstraints(
         modifier =
             Modifier
@@ -196,7 +218,16 @@ private fun GeminiUnavailableContent(contentPadding: PaddingValues) {
         val screenHeight = maxHeight
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
             AppHeader()
-            GeminiUnavailableMessage(modifier = Modifier.fillMaxWidth().heightIn(min = screenHeight - HEADER_HEIGHT))
+            GeminiUnavailableMessage(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = screenHeight - HEADER_HEIGHT - OPEN_SOURCE_LICENSES_LINK_HEIGHT),
+            )
+            OpenSourceLicensesLink(
+                onClick = onOpenOpenSourceLicenses,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
         }
     }
 }
@@ -204,7 +235,7 @@ private fun GeminiUnavailableContent(contentPadding: PaddingValues) {
 @Composable
 private fun GeminiUnavailableMessage(modifier: Modifier = Modifier) {
     Column(
-        modifier = modifier.padding(start = 32.dp, top = 32.dp, end = 32.dp, bottom = 120.dp),
+        modifier = modifier.padding(start = 32.dp, top = 32.dp, end = 32.dp, bottom = 56.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -230,7 +261,26 @@ private fun GeminiUnavailableMessage(modifier: Modifier = Modifier) {
     }
 }
 
+@Composable
+private fun OpenSourceLicensesLink(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    TextButton(
+        onClick = onClick,
+        modifier = modifier.padding(bottom = OPEN_SOURCE_LICENSES_LINK_BOTTOM_PADDING),
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+    ) {
+        Text(
+            text = stringResource(R.string.open_source_licenses_title),
+            style = SectionBodyStyle,
+        )
+    }
+}
+
 private val HEADER_HEIGHT = 72.dp
+private val OPEN_SOURCE_LICENSES_LINK_BOTTOM_PADDING = 16.dp
+private val OPEN_SOURCE_LICENSES_LINK_HEIGHT = ButtonDefaults.MinHeight + OPEN_SOURCE_LICENSES_LINK_BOTTOM_PADDING
 
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
@@ -258,6 +308,7 @@ private fun ReadyPreview() {
                     lastResult = null,
                 ),
             onTip = {},
+            onOpenOpenSourceLicenses = {},
         )
     }
 }

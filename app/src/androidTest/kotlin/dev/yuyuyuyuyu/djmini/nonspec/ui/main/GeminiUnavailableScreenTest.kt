@@ -33,6 +33,7 @@ class GeminiUnavailableScreenTest {
                 onUseWallpaperColorsChange = {},
                 support = SupportUiState(offers = TipOffers.Loading, lastResult = null),
                 onTip = {},
+                onOpenOpenSourceLicenses = {},
             )
         }
 

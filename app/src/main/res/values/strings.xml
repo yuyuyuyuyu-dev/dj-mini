@@ -8,7 +8,7 @@
     <string name="ready_badge">Ready</string>
     <string name="ready_title">Ask Gemini to play your music</string>
     <string name="music_access_granted">Ask Gemini to play a song, an album, or songs by an artist or a songwriter on DJ Mini.</string>
-    <string name="ready_example">“Hey Google, play [album] on DJ Mini”</string>
+    <string name="ready_example">“Hey Google, play [song] on DJ Mini”</string>
     <string name="requests_title">What you can ask for</string>
     <string name="request_song_title">A song</string>
     <string name="request_song_description">That song, then songs that sound like it until none are left.</string>

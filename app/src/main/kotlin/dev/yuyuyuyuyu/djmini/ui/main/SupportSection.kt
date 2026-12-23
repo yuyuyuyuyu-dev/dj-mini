@@ -1,8 +1,10 @@
 package dev.yuyuyuyuyu.djmini.ui.main
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
@@ -11,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.yuyuyuyuyu.djmini.R
 import dev.yuyuyuyuyu.djmini.support.Tip
@@ -22,35 +25,34 @@ internal fun SupportSection(
     onTip: (Tip) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(
-            text = stringResource(R.string.support_title),
-            style = MaterialTheme.typography.titleMedium,
-        )
-        Text(
-            text = stringResource(R.string.support_description),
-            style = MaterialTheme.typography.bodyMedium,
-        )
+    SectionCard(modifier = modifier) {
+        SectionTitle(text = stringResource(R.string.support_title))
+        SectionDescription(text = stringResource(R.string.support_description))
         when (val offers = support.offers) {
             TipOffers.Loading -> {
-                CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                CircularProgressIndicator(modifier = Modifier.padding(top = 8.dp).size(24.dp))
             }
 
             TipOffers.Unavailable -> {
-                Text(
-                    text = stringResource(R.string.support_unavailable),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                SectionDescription(text = stringResource(R.string.support_unavailable))
             }
 
             is TipOffers.Available -> {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     offers.offers.forEach { offer ->
-                        FilledTonalButton(onClick = { onTip(offer.tip) }) {
-                            Text(stringResource(R.string.support_tip, offer.formattedPrice))
+                        FilledTonalButton(
+                            onClick = { onTip(offer.tip) },
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.support_tip, offer.formattedPrice),
+                                style = ButtonLabelStyle,
+                                textAlign = TextAlign.Center,
+                            )
                         }
                     }
                 }
@@ -58,12 +60,13 @@ internal fun SupportSection(
         }
         when (support.lastResult) {
             TipResult.Pending -> {
-                Text(stringResource(R.string.support_pending))
+                SectionDescription(text = stringResource(R.string.support_pending))
             }
 
             TipResult.Completed -> {
                 Text(
                     text = stringResource(R.string.support_thanks),
+                    style = SectionBodyStyle,
                     color = MaterialTheme.colorScheme.primary,
                 )
             }

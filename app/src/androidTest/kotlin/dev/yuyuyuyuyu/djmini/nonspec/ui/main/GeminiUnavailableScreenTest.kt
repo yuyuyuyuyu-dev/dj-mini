@@ -23,15 +23,17 @@ class GeminiUnavailableScreenTest {
         // Act
         composeTestRule.setContent {
             MainScreen(
-                data = listOf("Sample"),
                 geminiAvailability = GeminiAvailability.Unavailable,
                 musicAccess = MusicAccess.NotGranted,
                 onRequestMusicAccess = {},
                 excludedTitlePatterns = emptyList(),
                 onAddExcludedTitlePattern = {},
                 onRemoveExcludedTitlePattern = {},
+                useWallpaperColors = false,
+                onUseWallpaperColorsChange = {},
                 support = SupportUiState(offers = TipOffers.Loading, lastResult = null),
                 onTip = {},
+                onOpenOpenSourceLicenses = {},
             )
         }
 

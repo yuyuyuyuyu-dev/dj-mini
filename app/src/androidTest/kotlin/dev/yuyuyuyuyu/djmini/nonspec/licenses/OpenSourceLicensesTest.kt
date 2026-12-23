@@ -1,0 +1,62 @@
+package dev.yuyuyuyuyu.djmini.nonspec.licenses
+
+import android.content.Context
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.yuyuyuyuyu.djmini.MainActivity
+import dev.yuyuyuyuyu.djmini.R
+import org.junit.After
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+
+@OptIn(ExperimentalTestApi::class)
+@RunWith(AndroidJUnit4::class)
+class OpenSourceLicensesTest {
+    @get:Rule val composeTestRule = createEmptyComposeRule()
+
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private lateinit var screen: ActivityScenario<MainActivity>
+
+    @After
+    fun tearDown() {
+        screen.close()
+    }
+
+    @Test
+    fun shouldListTheLibrariesDjMiniUsesFromTheMainScreen() {
+        // Arrange
+        screen = ActivityScenario.launch(MainActivity::class.java)
+        composeTestRule.waitUntilAtLeastOneExists(hasText(linkLabel()), timeoutMillis = 1.minutes.inWholeMilliseconds)
+        val link = composeTestRule.onNodeWithText(linkLabel()).performScrollTo()
+
+        // Act
+        link.performClick()
+
+        // Assert
+        val libraryList = hasScrollToNodeAction() and hasLibraries()
+        composeTestRule.waitUntilAtLeastOneExists(libraryList, timeoutMillis = 5.seconds.inWholeMilliseconds)
+        composeTestRule.onNode(libraryList).performScrollToNode(hasText("Compose Material3 Components"))
+    }
+
+    private fun hasLibraries() =
+        SemanticsMatcher("has libraries") { node ->
+            node.config.getOrNull(SemanticsProperties.CollectionInfo)?.rowCount != 0
+        }
+
+    private fun linkLabel(): String = context.getString(R.string.open_source_licenses_title)
+}

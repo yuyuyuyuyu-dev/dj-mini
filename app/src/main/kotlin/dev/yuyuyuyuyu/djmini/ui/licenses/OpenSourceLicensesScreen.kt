@@ -14,6 +14,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.mikepenz.aboutlibraries.ui.compose.android.produceLibraries
 import com.mikepenz.aboutlibraries.ui.compose.m3.LibrariesContainer
+import com.mikepenz.aboutlibraries.ui.compose.variant.LibraryBadges
 import dev.yuyuyuyuyu.djmini.R
 
 @Composable
@@ -41,6 +42,7 @@ fun OpenSourceLicensesScreen(
         LibrariesContainer(
             libraries = libraries,
             modifier = Modifier.fillMaxSize().padding(innerPadding),
+            badges = LibraryBadges(description = true),
         )
     }
 }

@@ -53,6 +53,22 @@ class OpenSourceLicensesTest {
         composeTestRule.onNode(libraryList).performScrollToNode(hasText("Compose Material3 Components"))
     }
 
+    @Test
+    fun shouldDescribeTheLibrariesDjMiniUses() {
+        // Arrange
+        screen = ActivityScenario.launch(MainActivity::class.java)
+        composeTestRule.waitUntilAtLeastOneExists(hasText(linkLabel()), timeoutMillis = 1.minutes.inWholeMilliseconds)
+        val link = composeTestRule.onNodeWithText(linkLabel()).performScrollTo()
+
+        // Act
+        link.performClick()
+
+        // Assert
+        val libraryList = hasScrollToNodeAction() and hasLibraries()
+        composeTestRule.waitUntilAtLeastOneExists(libraryList, timeoutMillis = 1.minutes.inWholeMilliseconds)
+        composeTestRule.onNode(libraryList).performScrollToNode(hasText("Compose Material You Design Components library"))
+    }
+
     private fun hasLibraries() =
         SemanticsMatcher("has libraries") { node ->
             node.config.getOrNull(SemanticsProperties.CollectionInfo)?.rowCount != 0

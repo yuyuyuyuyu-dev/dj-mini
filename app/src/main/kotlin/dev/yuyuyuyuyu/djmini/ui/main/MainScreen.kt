@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -166,18 +167,21 @@ private fun ScrollingContent(
                 .fillMaxSize()
                 .padding(contentPadding)
                 .verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        AppHeader()
-        Column(
-            modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            content()
+        Column(modifier = Modifier.widthIn(max = MAX_CONTENT_WIDTH).fillMaxWidth()) {
+            AppHeader()
+            Column(
+                modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                content()
+            }
+            OpenSourceLicensesLink(
+                onClick = onOpenOpenSourceLicenses,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
         }
-        OpenSourceLicensesLink(
-            onClick = onOpenOpenSourceLicenses,
-            modifier = Modifier.align(Alignment.CenterHorizontally),
-        )
     }
 }
 
@@ -216,18 +220,23 @@ private fun GeminiUnavailableContent(
                 .padding(contentPadding),
     ) {
         val screenHeight = maxHeight
-        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-            AppHeader()
-            GeminiUnavailableMessage(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = screenHeight - HEADER_HEIGHT - OPEN_SOURCE_LICENSES_LINK_HEIGHT),
-            )
-            OpenSourceLicensesLink(
-                onClick = onOpenOpenSourceLicenses,
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-            )
+        Column(
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Column(modifier = Modifier.widthIn(max = MAX_CONTENT_WIDTH).fillMaxWidth()) {
+                AppHeader()
+                GeminiUnavailableMessage(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = screenHeight - HEADER_HEIGHT - OPEN_SOURCE_LICENSES_LINK_HEIGHT),
+                )
+                OpenSourceLicensesLink(
+                    onClick = onOpenOpenSourceLicenses,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                )
+            }
         }
     }
 }
@@ -278,6 +287,7 @@ private fun OpenSourceLicensesLink(
     }
 }
 
+private val MAX_CONTENT_WIDTH = 600.dp
 private val HEADER_HEIGHT = 72.dp
 private val OPEN_SOURCE_LICENSES_LINK_BOTTOM_PADDING = 16.dp
 private val OPEN_SOURCE_LICENSES_LINK_HEIGHT = ButtonDefaults.MinHeight + OPEN_SOURCE_LICENSES_LINK_BOTTOM_PADDING

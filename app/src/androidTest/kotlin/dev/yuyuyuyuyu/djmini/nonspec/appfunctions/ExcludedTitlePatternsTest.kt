@@ -5,6 +5,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
 import android.provider.MediaStore
+import android.view.WindowInsets
 import androidx.appfunctions.AppFunctionData
 import androidx.appfunctions.AppFunctionElementNotFoundException
 import androidx.appfunctions.AppFunctionManager
@@ -13,6 +14,7 @@ import androidx.appfunctions.ExecuteAppFunctionRequest
 import androidx.appfunctions.ExecuteAppFunctionResponse
 import androidx.appfunctions.metadata.AppFunctionMetadata
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -361,9 +363,19 @@ class ExcludedTitlePatternsTest {
         val label = context.getString(R.string.excluded_title_pattern_label)
         composeTestRule.waitUntilAtLeastOneExists(hasText(label) and hasSetTextAction(), timeoutMillis = 1.minutes.inWholeMilliseconds)
         composeTestRule.onNodeWithText(label).performScrollTo().performTextInput(text)
-        composeTestRule.onNodeWithText(context.getString(R.string.excluded_title_pattern_add)).performClick()
+        val addButton = composeTestRule.onNodeWithText(context.getString(R.string.excluded_title_pattern_add))
+        waitUntilAboveTheKeyboard(addButton)
+        addButton.performClick()
         composeTestRule.waitUntilAtLeastOneExists(hasContentDescription(removeDescription(text)))
     }
+
+    private fun waitUntilAboveTheKeyboard(node: SemanticsNodeInteraction) =
+        composeTestRule.waitUntil(timeoutMillis = 10.seconds.inWholeMilliseconds) {
+            val window = composeTestRule.activity.window.decorView
+            val insets = window.rootWindowInsets
+            val keyboardTop = window.height - insets.getInsets(WindowInsets.Type.ime()).bottom
+            insets.isVisible(WindowInsets.Type.ime()) && node.fetchSemanticsNode().boundsInWindow.bottom <= keyboardTop
+        }
 
     private fun stopExcludingTitlesContaining(text: String) {
         composeTestRule.onNodeWithContentDescription(removeDescription(text)).performScrollTo().performClick()

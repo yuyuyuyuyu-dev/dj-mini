@@ -41,7 +41,7 @@ class OpenSourceLicensesTest {
     fun shouldListTheLibrariesDjMiniUsesFromTheMainScreen() {
         // Arrange
         screen = ActivityScenario.launch(MainActivity::class.java)
-        composeTestRule.waitUntilAtLeastOneExists(hasText(linkLabel()), timeoutMillis = 1.minutes.inWholeMilliseconds)
+        waitUntilTheLinkStaysInPlace()
         val link = composeTestRule.onNodeWithText(linkLabel()).performScrollTo()
 
         // Act
@@ -57,7 +57,7 @@ class OpenSourceLicensesTest {
     fun shouldDescribeTheLibrariesDjMiniUses() {
         // Arrange
         screen = ActivityScenario.launch(MainActivity::class.java)
-        composeTestRule.waitUntilAtLeastOneExists(hasText(linkLabel()), timeoutMillis = 1.minutes.inWholeMilliseconds)
+        waitUntilTheLinkStaysInPlace()
         val link = composeTestRule.onNodeWithText(linkLabel()).performScrollTo()
 
         // Act
@@ -67,6 +67,14 @@ class OpenSourceLicensesTest {
         val libraryList = hasScrollToNodeAction() and hasLibraries()
         composeTestRule.waitUntilAtLeastOneExists(libraryList, timeoutMillis = 1.minutes.inWholeMilliseconds)
         composeTestRule.onNode(libraryList).performScrollToNode(hasText("Compose Material You Design Components library"))
+    }
+
+    private fun waitUntilTheLinkStaysInPlace() {
+        composeTestRule.waitUntilAtLeastOneExists(hasText(linkLabel()), timeoutMillis = 1.minutes.inWholeMilliseconds)
+        composeTestRule.waitUntilDoesNotExist(
+            hasText(context.getString(R.string.gemini_availability_checking)),
+            timeoutMillis = 1.minutes.inWholeMilliseconds,
+        )
     }
 
     private fun hasLibraries() =

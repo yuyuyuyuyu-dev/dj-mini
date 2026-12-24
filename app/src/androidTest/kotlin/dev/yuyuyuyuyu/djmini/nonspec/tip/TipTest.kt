@@ -1,4 +1,4 @@
-package dev.yuyuyuyuyu.djmini.nonspec.support
+package dev.yuyuyuyuyu.djmini.nonspec.tip
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
@@ -12,9 +12,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.yuyuyuyuyu.djmini.DjMiniApplication
 import dev.yuyuyuyuyu.djmini.MainActivity
 import dev.yuyuyuyuyu.djmini.R
-import dev.yuyuyuyuyu.djmini.spec.support.FakeGooglePlay
-import dev.yuyuyuyuyu.djmini.support.Tip
-import dev.yuyuyuyuyu.djmini.support.TipOffer
+import dev.yuyuyuyuyu.djmini.spec.tip.FakeGooglePlay
+import dev.yuyuyuyuyu.djmini.tip.Tip
+import dev.yuyuyuyuyu.djmini.tip.TipOffer
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -24,7 +24,7 @@ import kotlin.time.Duration.Companion.minutes
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
-class SupportTest {
+class TipTest {
     @get:Rule val composeTestRule = createEmptyComposeRule()
 
     private val application = ApplicationProvider.getApplicationContext<DjMiniApplication>()

@@ -16,8 +16,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.yuyuyuyuyu.djmini.R
-import dev.yuyuyuyuyu.djmini.support.Tip
-import dev.yuyuyuyuyu.djmini.support.TipResult
+import dev.yuyuyuyuyu.djmini.tip.Tip
+import dev.yuyuyuyuyu.djmini.tip.TipResult
 
 @Composable
 internal fun SupportSection(

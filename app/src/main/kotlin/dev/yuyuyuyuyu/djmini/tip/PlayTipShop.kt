@@ -1,4 +1,4 @@
-package dev.yuyuyuyuyu.djmini.support
+package dev.yuyuyuyuyu.djmini.tip
 
 import android.app.Activity
 import android.content.Context

@@ -17,8 +17,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.yuyuyuyuyu.djmini.MainActivity
 import dev.yuyuyuyuyu.djmini.R
 import dev.yuyuyuyuyu.djmini.settings.WallpaperColorsSetting
-import dev.yuyuyuyuyu.djmini.spec.settings.DeviceWallpaperColors
 import dev.yuyuyuyuyu.djmini.spec.settings.colorsOnScreen
+import dev.yuyuyuyuyu.djmini.spec.settings.dynamicColors
 import dev.yuyuyuyuyu.djmini.ui.theme.DjMiniDarkColors
 import dev.yuyuyuyuyu.djmini.ui.theme.DjMiniLightColors
 import kotlinx.coroutines.runBlocking
@@ -37,7 +37,6 @@ class WallpaperColorsTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val uiModeManager = context.getSystemService(UiModeManager::class.java)
     private val nightModeBeforeTheTest = uiModeManager.nightMode
-    private val deviceWallpaperColors = DeviceWallpaperColors()
     private val openedScreens = mutableListOf<ActivityScenario<MainActivity>>()
 
     @After
@@ -45,7 +44,6 @@ class WallpaperColorsTest {
         openedScreens.forEach { it.close() }
         runBlocking { WallpaperColorsSetting(context = context).set(enabled = false) }
         setNightMode(nightModeBeforeTheTest)
-        deviceWallpaperColors.restore()
     }
 
     @Test
@@ -65,25 +63,9 @@ class WallpaperColorsTest {
     }
 
     @Test
-    fun shouldFollowTheWallpaperWhenItChangesWhileDjMiniIsOpen() {
-        // Arrange
-        deviceWallpaperColors.changeTo(DeviceWallpaperColors.Wallpaper.Red)
-        val screen = openMainScreen()
-        composeTestRule.onNodeWithText(switchLabel()).performScrollTo().performClick()
-        screen.waitUntilItHas { deviceWallpaperColors.current() }
-
-        // Act
-        deviceWallpaperColors.changeTo(DeviceWallpaperColors.Wallpaper.Green)
-
-        // Assert
-        screen.waitUntilItHas { deviceWallpaperColors.current() }
-    }
-
-    @Test
-    fun shouldMatchTheColorsToTheWallpaperInTheDarkThemeToo() {
+    fun shouldUseDynamicColorInTheDarkThemeToo() {
         // Arrange
         setNightMode(UiModeManager.MODE_NIGHT_YES)
-        deviceWallpaperColors.changeTo(DeviceWallpaperColors.Wallpaper.Red)
         val screen = openMainScreen()
         val wallpaperColorsSwitch = composeTestRule.onNodeWithText(switchLabel()).performScrollTo()
 
@@ -91,17 +73,16 @@ class WallpaperColorsTest {
         wallpaperColorsSwitch.performClick()
 
         // Assert
-        screen.waitUntilItHas { deviceWallpaperColors.current() }
+        screen.waitUntilItHas { dynamicColors(context = context) }
     }
 
     @Test
     fun shouldReturnToItsOwnColorsWhenWallpaperColorsAreTurnedOff() {
         // Arrange
-        deviceWallpaperColors.changeTo(DeviceWallpaperColors.Wallpaper.Red)
         val screen = openMainScreen()
         val wallpaperColorsSwitch = composeTestRule.onNodeWithText(switchLabel()).performScrollTo()
         wallpaperColorsSwitch.performClick()
-        screen.waitUntilItHas { deviceWallpaperColors.current() }
+        screen.waitUntilItHas { dynamicColors(context = context) }
 
         // Act
         wallpaperColorsSwitch.performClick()

@@ -22,35 +22,32 @@ import kotlin.time.Duration.Companion.minutes
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
-class WallpaperColorsTest {
+class DynamicColorTest {
     @get:Rule val composeTestRule = createEmptyComposeRule()
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
-    private val deviceWallpaperColors = DeviceWallpaperColors()
     private val openedScreens = mutableListOf<ActivityScenario<MainActivity>>()
 
     @After
     fun tearDown() {
         openedScreens.forEach { it.close() }
         runBlocking { WallpaperColorsSetting(context = context).set(enabled = false) }
-        deviceWallpaperColors.restore()
     }
 
     @Test
-    fun shouldLetTheUserMatchTheColorsToTheWallpaper() {
+    fun shouldLetTheUserUseDynamicColor() {
         // Arrange
-        deviceWallpaperColors.changeTo(DeviceWallpaperColors.Wallpaper.Red)
         val screen = openMainScreen()
-        val wallpaperColorsSwitch = composeTestRule.onNodeWithText(switchLabel()).performScrollTo()
+        val dynamicColorSwitch = composeTestRule.onNodeWithText(switchLabel()).performScrollTo()
 
         // Act
-        wallpaperColorsSwitch.performClick()
+        dynamicColorSwitch.performClick()
 
         // Assert
         composeTestRule.waitUntil(
-            conditionDescription = "the screen has the colors of the wallpaper",
+            conditionDescription = "the screen has the dynamic colors",
             timeoutMillis = 1.minutes.inWholeMilliseconds,
-        ) { screen.colorsOnScreen().containsAll(deviceWallpaperColors.current()) }
+        ) { screen.colorsOnScreen().containsAll(dynamicColors(context = context)) }
     }
 
     private fun openMainScreen(): ActivityScenario<MainActivity> {

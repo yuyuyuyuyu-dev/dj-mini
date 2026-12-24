@@ -1,10 +1,10 @@
-package dev.yuyuyuyuyu.djmini.spec.support
+package dev.yuyuyuyuyu.djmini.spec.tip
 
 import android.app.Activity
-import dev.yuyuyuyuyu.djmini.support.Tip
-import dev.yuyuyuyuyu.djmini.support.TipOffer
-import dev.yuyuyuyuyu.djmini.support.TipResult
-import dev.yuyuyuyuyu.djmini.support.TipShop
+import dev.yuyuyuyuyu.djmini.tip.Tip
+import dev.yuyuyuyuyu.djmini.tip.TipOffer
+import dev.yuyuyuyuyu.djmini.tip.TipResult
+import dev.yuyuyuyuyu.djmini.tip.TipShop
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll

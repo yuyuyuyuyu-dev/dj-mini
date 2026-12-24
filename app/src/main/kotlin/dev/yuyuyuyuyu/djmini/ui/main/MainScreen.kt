@@ -50,8 +50,8 @@ import dev.yuyuyuyuyu.djmini.DjMiniApplication
 import dev.yuyuyuyuyu.djmini.R
 import dev.yuyuyuyuyu.djmini.music.ExcludedTitlePatterns
 import dev.yuyuyuyuyu.djmini.settings.WallpaperColorsSetting
-import dev.yuyuyuyuyu.djmini.support.Tip
-import dev.yuyuyuyuyu.djmini.support.TipOffer
+import dev.yuyuyuyuyu.djmini.tip.Tip
+import dev.yuyuyuyuyu.djmini.tip.TipOffer
 import dev.yuyuyuyuyu.djmini.ui.theme.DjMiniTheme
 import dev.yuyuyuyuyu.djmini.ui.theme.WordmarkFontFamily
 

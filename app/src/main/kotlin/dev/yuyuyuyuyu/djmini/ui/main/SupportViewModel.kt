@@ -3,10 +3,10 @@ package dev.yuyuyuyuyu.djmini.ui.main
 import android.app.Activity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.yuyuyuyuyu.djmini.support.Tip
-import dev.yuyuyuyuyu.djmini.support.TipOffer
-import dev.yuyuyuyuyu.djmini.support.TipResult
-import dev.yuyuyuyuyu.djmini.support.TipShop
+import dev.yuyuyuyuyu.djmini.tip.Tip
+import dev.yuyuyuyuyu.djmini.tip.TipOffer
+import dev.yuyuyuyuyu.djmini.tip.TipResult
+import dev.yuyuyuyuyu.djmini.tip.TipShop
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

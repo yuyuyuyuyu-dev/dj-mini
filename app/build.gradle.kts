@@ -15,6 +15,12 @@ plugins {
     alias(libs.plugins.detekt)
 }
 
+aboutLibraries {
+    collect {
+        configPath = rootProject.file("config/aboutlibraries")
+    }
+}
+
 detekt {
     buildUponDefaultConfig = true
     config.from(

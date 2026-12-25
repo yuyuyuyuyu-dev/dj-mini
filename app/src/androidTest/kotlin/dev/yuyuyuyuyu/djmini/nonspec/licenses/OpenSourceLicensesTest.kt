@@ -8,6 +8,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -67,6 +68,32 @@ class OpenSourceLicensesTest {
         val libraryList = hasScrollToNodeAction() and hasLibraries()
         composeTestRule.waitUntilAtLeastOneExists(libraryList, timeoutMillis = 1.minutes.inWholeMilliseconds)
         composeTestRule.onNode(libraryList).performScrollToNode(hasText("Compose Material You Design Components library"))
+    }
+
+    @Test
+    fun shouldReturnToTheMainScreenWithTheBackButton() {
+        // Arrange
+        openOpenSourceLicensesScreen()
+        val backButton = composeTestRule.onNodeWithContentDescription(context.getString(R.string.back))
+
+        // Act
+        backButton.performClick()
+
+        // Assert
+        composeTestRule.waitUntilAtLeastOneExists(
+            hasText(context.getString(R.string.app_name)),
+            timeoutMillis = 5.seconds.inWholeMilliseconds,
+        )
+    }
+
+    private fun openOpenSourceLicensesScreen() {
+        screen = ActivityScenario.launch(MainActivity::class.java)
+        waitUntilTheLinkStaysInPlace()
+        composeTestRule.onNodeWithText(linkLabel()).performScrollTo().performClick()
+        composeTestRule.waitUntilDoesNotExist(
+            hasText(context.getString(R.string.app_name)),
+            timeoutMillis = 5.seconds.inWholeMilliseconds,
+        )
     }
 
     private fun waitUntilTheLinkStaysInPlace() {

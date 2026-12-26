@@ -55,6 +55,48 @@ class OpenSourceLicensesTest {
     }
 
     @Test
+    fun shouldShowTheLicenseTextOfALibrary() {
+        // Arrange
+        screen = ActivityScenario.launch(MainActivity::class.java)
+        waitUntilTheLinkStaysInPlace()
+        composeTestRule.onNodeWithText(linkLabel()).performScrollTo().performClick()
+        val libraryList = hasScrollToNodeAction() and hasLibraries()
+        composeTestRule.waitUntilAtLeastOneExists(libraryList, timeoutMillis = 1.minutes.inWholeMilliseconds)
+        composeTestRule.onNode(libraryList).performScrollToNode(hasText("AboutLibraries Core Library"))
+        val library = composeTestRule.onNodeWithText("AboutLibraries Core Library")
+
+        // Act
+        library.performClick()
+
+        // Assert
+        composeTestRule.waitUntilAtLeastOneExists(
+            hasText("TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION", substring = true),
+            timeoutMillis = 5.seconds.inWholeMilliseconds,
+        )
+    }
+
+    @Test
+    fun shouldShowTheCopyrightNoticeOfProtocolBuffers() {
+        // Arrange
+        screen = ActivityScenario.launch(MainActivity::class.java)
+        waitUntilTheLinkStaysInPlace()
+        composeTestRule.onNodeWithText(linkLabel()).performScrollTo().performClick()
+        val libraryList = hasScrollToNodeAction() and hasLibraries()
+        composeTestRule.waitUntilAtLeastOneExists(libraryList, timeoutMillis = 1.minutes.inWholeMilliseconds)
+        composeTestRule.onNode(libraryList).performScrollToNode(hasText("Preferences External Protobuf"))
+        val library = composeTestRule.onNodeWithText("Preferences External Protobuf")
+
+        // Act
+        library.performClick()
+
+        // Assert
+        composeTestRule.waitUntilAtLeastOneExists(
+            hasText("Copyright 2008 Google Inc.", substring = true),
+            timeoutMillis = 5.seconds.inWholeMilliseconds,
+        )
+    }
+
+    @Test
     fun shouldDescribeTheLibrariesDjMiniUses() {
         // Arrange
         screen = ActivityScenario.launch(MainActivity::class.java)

@@ -28,8 +28,10 @@ class PlaybackService : MediaSessionService() {
                 )
                 .setHandleAudioBecomingNoisy(true)
                 .build()
-        player.addListener(SimilarSongQueue(this, player, scope))
-        mediaSession = MediaSession.Builder(this, player).build()
+        val similarSongQueue = SimilarSongQueue(this, player, scope)
+        player.addListener(similarSongQueue)
+        val skippablePlayer = SkippableWhileSearchingPlayer(player = player, similarSongQueue = similarSongQueue, scope = scope)
+        mediaSession = MediaSession.Builder(this, skippablePlayer).build()
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession

@@ -52,6 +52,42 @@ class PlaybackControlTest {
         }
 
     @Test
+    fun shouldSkipAsSoonAsASimilarSongIsFoundWhenAskedToSkipBeforeThat() =
+        runBlocking {
+            // Arrange
+            val askedFor = addSongsThatTakeTimeToCompare()
+            askForSong(title = askedFor)
+            val controls = assistantControls()
+            assertFalse(actual = withMediaController { it.hasNextMediaItem() })
+
+            // Act
+            controls.skipToNext()
+
+            // Assert
+            awaitPlayback { it.mediaItemCount > 1 }
+            awaitPlayback(timeout = 5.seconds) { it.isPlaying && it.currentMediaItemIndex == 1 }
+        }
+
+    @Test
+    fun shouldNotSkipOnceASimilarSongIsFoundWhenAskedToGoBackAfterAskingToSkip() =
+        runBlocking {
+            // Arrange
+            val askedFor = addSongsThatTakeTimeToCompare()
+            askForSong(title = askedFor)
+            val controls = assistantControls()
+            controls.skipToNext()
+
+            // Act
+            controls.skipToPrevious()
+
+            // Assert
+            assertFalse(actual = withMediaController { it.hasNextMediaItem() })
+            awaitPlayback { it.mediaItemCount > 1 }
+            delay(2.seconds)
+            assertEquals(expected = askedFor, actual = withMediaController { it.currentTitle })
+        }
+
+    @Test
     fun shouldKeepPlayingTheLastSongWhenAskedToSkipIt() =
         runBlocking {
             // Arrange
@@ -171,4 +207,10 @@ class PlaybackControlTest {
                 assertTrue(actual = controller.currentPosition >= 7.seconds.inWholeMilliseconds)
             }
         }
+
+    private fun addSongsThatTakeTimeToCompare(): String {
+        val titles = List(5) { "Song $it $id" }
+        titles.forEach { music.addSong(title = it) }
+        return titles.first()
+    }
 }

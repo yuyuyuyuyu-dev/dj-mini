@@ -3,19 +3,25 @@ package dev.yuyuyuyuyu.djmini.spec.appfunctions
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlin.math.ceil
 
 private const val SAMPLE_RATE = 16_000
 private const val FLAC_BLOCK_SIZE = 4096
-private const val FLAC_FRAMES = 4
+private const val MAX_FLAC_FRAMES = 128
 
-fun silentFlac(tags: Map<String, String>): ByteArray {
+fun silentFlac(
+    tags: Map<String, String>,
+    seconds: Int = 1,
+): ByteArray {
+    val frames = ceil(seconds.toDouble() * SAMPLE_RATE / FLAC_BLOCK_SIZE).toInt()
+    require(frames <= MAX_FLAC_FRAMES) { "A silent FLAC file can have up to $MAX_FLAC_FRAMES frames, but $seconds seconds need $frames." }
     val streamInfo =
         ByteBuffer
             .allocate(34)
             .putShort(FLAC_BLOCK_SIZE.toShort())
             .putShort(FLAC_BLOCK_SIZE.toShort())
             .put(ByteArray(6))
-            .putLong((SAMPLE_RATE.toLong() shl 44) or (15L shl 36) or FLAC_FRAMES.toLong() * FLAC_BLOCK_SIZE)
+            .putLong((SAMPLE_RATE.toLong() shl 44) or (15L shl 36) or frames.toLong() * FLAC_BLOCK_SIZE)
             .put(ByteArray(16))
             .array()
     val vendor = "DJ Mini Test".toByteArray()
@@ -36,7 +42,7 @@ fun silentFlac(tags: Map<String, String>): ByteArray {
             write(streamInfo)
             write(flacMetadataBlockHeader(type = 4, isLast = true, length = vorbisComment.size))
             write(vorbisComment)
-            repeat(FLAC_FRAMES) { write(silentFlacFrame(number = it)) }
+            repeat(frames) { write(silentFlacFrame(number = it)) }
         }
         .toByteArray()
 }

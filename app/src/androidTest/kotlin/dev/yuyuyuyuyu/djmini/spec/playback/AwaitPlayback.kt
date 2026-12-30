@@ -14,14 +14,11 @@ val MediaController.currentTitle: String?
 suspend fun awaitPlaying(
     title: String,
     position: Duration = Duration.ZERO,
-    timeout: Duration = 1.minutes,
-) = awaitPlayback(timeout = timeout) { it.isPlaying && it.currentTitle == title && it.currentPosition.milliseconds >= position }
+) = awaitPlayback { it.isPlaying && it.currentTitle == title && it.currentPosition.milliseconds >= position }
 
-suspend fun awaitPlayback(
-    timeout: Duration = 1.minutes,
-    condition: (MediaController) -> Boolean,
-) = withMediaController { controller ->
-    withTimeout(timeout) {
-        while (!condition(controller)) delay(100.milliseconds)
+suspend fun awaitPlayback(condition: (MediaController) -> Boolean) =
+    withMediaController { controller ->
+        withTimeout(1.minutes) {
+            while (!condition(controller)) delay(100.milliseconds)
+        }
     }
-}

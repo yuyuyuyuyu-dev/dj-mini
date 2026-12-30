@@ -40,7 +40,7 @@ class PlaybackControlTest {
             controls.skipToNext()
 
             // Assert
-            awaitPlaying(title = songTitles[1], timeout = 10.seconds)
+            assertStartsPlaying(title = songTitles[1], within = 10.seconds)
         }
 
     @Test
@@ -58,7 +58,7 @@ class PlaybackControlTest {
             controls.skipToPrevious()
 
             // Assert
-            awaitPlaying(title = songTitles[0])
+            assertStartsPlaying(title = songTitles[0], within = 10.seconds)
         }
 
     @Test
@@ -74,7 +74,7 @@ class PlaybackControlTest {
             controls.pause()
 
             // Assert
-            awaitPlayback { !it.isPlaying }
+            assertPauses(within = 10.seconds)
             val pausedAt = withMediaController { it.currentPosition }
             delay(3.seconds)
             withMediaController { controller ->
@@ -86,7 +86,7 @@ class PlaybackControlTest {
             controls.play()
 
             // Assert
-            awaitPlaying(title = songTitles[0])
+            assertStartsPlaying(title = songTitles[0], within = 10.seconds)
             val resumedAt = withMediaController { it.currentPosition }
             assertTrue(actual = resumedAt in pausedAt..pausedAt + 3.seconds.inWholeMilliseconds)
         }

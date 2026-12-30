@@ -7,6 +7,8 @@ import dev.yuyuyuyuyu.djmini.spec.appfunctions.withMediaController
 import dev.yuyuyuyuyu.djmini.spec.playback.SilentMusic
 import dev.yuyuyuyuyu.djmini.spec.playback.askForAlbum
 import dev.yuyuyuyuyu.djmini.spec.playback.askForSong
+import dev.yuyuyuyuyu.djmini.spec.playback.assertPlayback
+import dev.yuyuyuyuyu.djmini.spec.playback.assertStartsPlaying
 import dev.yuyuyuyuyu.djmini.spec.playback.assistantControls
 import dev.yuyuyuyuyu.djmini.spec.playback.awaitPlayback
 import dev.yuyuyuyuyu.djmini.spec.playback.awaitPlaying
@@ -20,6 +22,8 @@ import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 @RunWith(AndroidJUnit4::class)
@@ -48,7 +52,7 @@ class PlaybackControlTest {
             controls.skipToNext()
 
             // Assert
-            awaitPlaying(title = nextTitle, timeout = 10.seconds)
+            assertStartsPlaying(title = nextTitle, within = 10.seconds)
         }
 
     @Test
@@ -64,8 +68,8 @@ class PlaybackControlTest {
             controls.skipToNext()
 
             // Assert
-            awaitPlayback { it.mediaItemCount > 1 }
-            awaitPlayback(timeout = 5.seconds) { it.isPlaying && it.currentMediaItemIndex == 1 }
+            assertFindsSimilarSong(within = 1.minutes)
+            assertStartsPlayingSimilarSong(within = 5.seconds)
         }
 
     @Test
@@ -82,7 +86,7 @@ class PlaybackControlTest {
 
             // Assert
             assertFalse(actual = withMediaController { it.hasNextMediaItem() })
-            awaitPlayback { it.mediaItemCount > 1 }
+            assertFindsSimilarSong(within = 1.minutes)
             delay(2.seconds)
             assertEquals(expected = askedFor, actual = withMediaController { it.currentTitle })
         }
@@ -125,7 +129,7 @@ class PlaybackControlTest {
             controls.skipToPrevious()
 
             // Assert
-            awaitPlaying(title = songTitles[0])
+            assertStartsPlaying(title = songTitles[0], within = 10.seconds)
         }
 
     @Test
@@ -143,8 +147,7 @@ class PlaybackControlTest {
             controls.skipToPrevious()
 
             // Assert
-            awaitPlayback { it.isPlaying && it.currentPosition < 3.seconds.inWholeMilliseconds }
-            assertEquals(expected = songTitles[1], actual = withMediaController { it.currentTitle })
+            assertStartsOver(title = songTitles[1], within = 10.seconds)
         }
 
     @Test
@@ -160,8 +163,7 @@ class PlaybackControlTest {
             controls.skipToPrevious()
 
             // Assert
-            awaitPlayback { it.isPlaying && it.currentPosition < 3.seconds.inWholeMilliseconds }
-            assertEquals(expected = songTitles[0], actual = withMediaController { it.currentTitle })
+            assertStartsOver(title = songTitles[0], within = 10.seconds)
         }
 
     @Test
@@ -213,4 +215,27 @@ class PlaybackControlTest {
         titles.forEach { music.addSong(title = it) }
         return titles.first()
     }
+
+    private suspend fun assertFindsSimilarSong(within: Duration) =
+        assertPlayback(
+            expected = "a similar song to be queued",
+            within = within,
+            condition = { it.mediaItemCount > 1 },
+        )
+
+    private suspend fun assertStartsPlayingSimilarSong(within: Duration) =
+        assertPlayback(
+            expected = "the similar song to be playing",
+            within = within,
+            condition = { it.isPlaying && it.currentMediaItemIndex == 1 },
+        )
+
+    private suspend fun assertStartsOver(
+        title: String,
+        within: Duration,
+    ) = assertPlayback(
+        expected = "\"$title\" to be playing from its start",
+        within = within,
+        condition = { it.isPlaying && it.currentTitle == title && it.currentPosition < 3.seconds.inWholeMilliseconds },
+    )
 }

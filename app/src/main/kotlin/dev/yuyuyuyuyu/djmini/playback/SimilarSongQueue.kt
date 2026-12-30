@@ -16,6 +16,9 @@ import dev.yuyuyuyuyu.djmini.similar.SongIndexWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -26,14 +29,28 @@ internal class SimilarSongQueue(
     private val scope: CoroutineScope,
 ) : Player.Listener {
     private var search: Job? = null
+    private var skipsOnceFound = false
+    private val _isSearching = MutableStateFlow(false)
+    val isSearching: StateFlow<Boolean> = _isSearching.asStateFlow()
+
+    fun skipOnceFound() {
+        skipsOnceFound = true
+    }
+
+    fun cancelSkip() {
+        skipsOnceFound = false
+    }
 
     override fun onMediaItemTransition(
         mediaItem: MediaItem?,
         reason: Int,
     ) {
         search?.cancel()
+        _isSearching.value = false
+        cancelSkip()
         if (mediaItem == null || !mediaItem.continuesWithSimilarSongs || player.hasNextMediaItem()) return
         val playedSongIds = (0 until player.mediaItemCount).mapTo(HashSet()) { player.getMediaItemAt(it).songId }
+        _isSearching.value = true
         search =
             scope.launch {
                 SongIndexWorker.update(context)
@@ -44,10 +61,12 @@ internal class SimilarSongQueue(
                         playedSongIds = playedSongIds,
                         credit = credit,
                         excludedTitlePatterns = ExcludedTitlePatterns(context).all.first(),
-                    ) ?: return@launch
+                    )
+                _isSearching.value = false
+                if (next == null) return@launch
                 if (player.currentMediaItem?.mediaId != mediaItem.mediaId || player.hasNextMediaItem()) return@launch
                 player.addMediaItem(next.toMediaItemContinuedBySimilarSongs(credit = credit))
-                if (player.playbackState == Player.STATE_ENDED) player.seekToNextMediaItem()
+                if (skipsOnceFound || player.playbackState == Player.STATE_ENDED) player.seekToNextMediaItem()
             }
     }
 
